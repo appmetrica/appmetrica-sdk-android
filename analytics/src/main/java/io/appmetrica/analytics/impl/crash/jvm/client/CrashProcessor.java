@@ -29,26 +29,38 @@ public abstract class CrashProcessor implements ICrashProcessor {
 
     @Override
     public void processCrash(@Nullable Throwable originalException, @NonNull AllThreads allThreads) {
-        if (mRule.shouldReportCrash(originalException)) {
-            Throwable throwableToSend = originalException;
-            if (mCustomCrashTransformer != null && throwableToSend != null) {
-                Throwable processedThrowable = mCustomCrashTransformer.process(throwableToSend);
-                if (processedThrowable == null) {
-                    return;
-                } else {
-                    throwableToSend = processedThrowable;
-                }
-            }
-            sendCrash(
-                    UnhandledExceptionFactory.getUnhandledExceptionFromJava(
-                            throwableToSend,
-                            allThreads,
-                            null,
-                            extraMetaInfoRetriever.getBuildId(),
-                            extraMetaInfoRetriever.isOffline()
-                    )
-            );
+        if (!mRule.shouldReportCrash(originalException)) {
+            return;
         }
+        UnhandledException crash = createUnhandledException(
+            originalException, allThreads, mCustomCrashTransformer, extraMetaInfoRetriever
+        );
+        if (crash != null) {
+            sendCrash(crash);
+        }
+    }
+
+    @Nullable
+    public static UnhandledException createUnhandledException(
+        @Nullable Throwable originalException,
+        @NonNull AllThreads allThreads,
+        @Nullable ICrashTransformer crashTransformer,
+        @NonNull ExtraMetaInfoRetriever extraMetaInfoRetriever
+    ) {
+        Throwable throwableToSend = originalException;
+        if (crashTransformer != null && throwableToSend != null) {
+            throwableToSend = crashTransformer.process(throwableToSend);
+            if (throwableToSend == null) {
+                return null;
+            }
+        }
+        return UnhandledExceptionFactory.getUnhandledExceptionFromJava(
+            throwableToSend,
+            allThreads,
+            null,
+            extraMetaInfoRetriever.getBuildId(),
+            extraMetaInfoRetriever.isOffline()
+        );
     }
 
     abstract void sendCrash(@NonNull UnhandledException unhandledException);

@@ -22,9 +22,11 @@ import io.appmetrica.gradle.testutils.rules.MockedStaticRule.Companion.staticRul
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.Rule
 import org.junit.Test
+import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -79,8 +81,14 @@ internal class ReporterFactoryTest : CommonTest() {
     @get:Rule
     val crashReporterFieldsProviderMockedConstructionRule = constructionRule<CrashReporterFieldsProvider>()
 
+    private val firstCrashReporter: IUnhandledSituationReporter = mock()
+    private val updatedCrashReporter: IUnhandledSituationReporter = mock()
+
     @get:Rule
-    val crashReporterMockedConstructionRule = constructionRule<CrashReporter>()
+    val crashReporterMockedConstructionRule = constructionRule<CrashReporter> {
+        on { forConfig(any(), eq(false)) } doReturn firstCrashReporter
+        on { forConfig(any(), eq(true)) } doReturn updatedCrashReporter
+    }
     private val crashReporter: CrashReporter by crashReporterMockedConstructionRule
 
     @get:Rule
@@ -566,25 +574,24 @@ internal class ReporterFactoryTest : CommonTest() {
     }
 
     @Test
-    fun getUnhandledSituationReporter() {
-        val firstConfig = AppMetricaConfig.newConfigBuilder(apiKey).build()
-        val secondConfig = AppMetricaConfig.newConfigBuilder(apiKey).withUserProfileID("Some").build()
+    fun `reuses the crash reporter while binding each report to its configuration`() {
+        val firstConfig = AppMetricaConfig.newConfigBuilder(firstReporterApiKey).build()
+        val secondConfig = AppMetricaConfig.newConfigBuilder(secondReporterApiKey).build()
         val firstReporter = reporterFactory.getUnhandhedSituationReporter(firstConfig)
         val secondReporter = reporterFactory.getUnhandhedSituationReporter(secondConfig)
 
-        assertThat(firstReporter)
-            .isSameAs(secondReporter)
-            .isSameAs(crashReporter)
+        assertThat(firstReporter).isSameAs(firstCrashReporter)
+        assertThat(secondReporter).isSameAs(updatedCrashReporter)
         assertThat(crashReporterMockedConstructionRule.constructionMock.constructed()).hasSize(1)
         assertThat(crashReporterMockedConstructionRule.argumentInterceptor.flatArguments())
             .containsExactly(crashReporterFieldsProviderMockedConstructionRule.constructionMock.constructed().first())
 
         assertThat(crashReporterFieldsProviderMockedConstructionRule.constructionMock.constructed()).hasSize(1)
         assertThat(crashReporterFieldsProviderMockedConstructionRule.argumentInterceptor.flatArguments())
-            .containsExactly(processConfiguration, errorEnvironment, reportsHandler, firstConfig)
+            .containsExactly(processConfiguration, errorEnvironment, reportsHandler)
 
-        verify(crashReporter, never()).updateConfig(firstConfig)
-        verify(crashReporter).updateConfig(secondConfig)
+        verify(crashReporter).forConfig(firstConfig, false)
+        verify(crashReporter).forConfig(secondConfig, true)
     }
 
     @Test

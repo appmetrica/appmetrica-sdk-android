@@ -604,7 +604,7 @@ internal class AppMetricaImplTest : CommonTest() {
         impl.activate(config)
         inOrder(publicLogger, jvmCrashClientController, reporterFactory) {
             verify(publicLogger).setEnabled(true)
-            verify(jvmCrashClientController).applyActivationConfig(context, impl, config)
+            verify(jvmCrashClientController).applyActivationConfig(context, impl, config, true)
             verify(reporterFactory).buildOrUpdateMainReporter(config, publicLogger, configExtension)
         }
         verifyNoMoreInteractions(jvmCrashClientController)
@@ -613,7 +613,7 @@ internal class AppMetricaImplTest : CommonTest() {
     @Test
     fun `activate with disabled = jvm crash controller`() {
         impl.activate(configWithDisabled)
-        verify(jvmCrashClientController).applyActivationConfig(context, impl, configWithDisabled)
+        verify(jvmCrashClientController).applyActivationConfig(context, impl, configWithDisabled, true)
         verifyNoMoreInteractions(jvmCrashClientController)
     }
 
@@ -628,7 +628,7 @@ internal class AppMetricaImplTest : CommonTest() {
     @Test
     fun `activate anonymously - jvm crash controller`() {
         impl.activateAnonymously(appMetricaLibraryAdapterConfig)
-        verify(jvmCrashClientController).applyActivationConfig(context, impl, anonymousConfig)
+        verify(jvmCrashClientController).applyActivationConfig(context, impl, anonymousConfig, false)
         verifyNoMoreInteractions(jvmCrashClientController)
     }
 
@@ -647,7 +647,7 @@ internal class AppMetricaImplTest : CommonTest() {
         impl.activate(config)
         inOrder(reporterFactory, jvmCrashClientController, mainReporter) {
             verify(reporterFactory).buildOrUpdateMainReporter(config, publicLogger, configExtension)
-            verify(jvmCrashClientController).applyActivationConfig(context, impl, config)
+            verify(jvmCrashClientController).applyActivationConfig(context, impl, config, true)
             verify(mainReporter).onActivationUpdated()
         }
         verifyNoMoreInteractions(jvmCrashClientController)
@@ -658,7 +658,7 @@ internal class AppMetricaImplTest : CommonTest() {
         impl.activateAnonymously(appMetricaLibraryAdapterConfig)
         clearInvocations(jvmCrashClientController)
         impl.activate(configWithDisabled)
-        verify(jvmCrashClientController).applyActivationConfig(context, impl, configWithDisabled)
+        verify(jvmCrashClientController).applyActivationConfig(context, impl, configWithDisabled, true)
         verifyNoMoreInteractions(jvmCrashClientController)
     }
 

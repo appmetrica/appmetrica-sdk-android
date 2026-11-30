@@ -41,12 +41,16 @@ internal class AppMetricaCore(
     ) {
         DebugLogger.info(tag, "activate with config: ${config?.toJson()?.toString()}")
         if (!AppMetricaFacade.isFullyInitialized()) {
-            if (config.shouldCollectCrashes()) {
+            if (config != null) {
+                jvmCrashClientController.applyActivationConfig(
+                    context,
+                    reporterFactoryProvider,
+                    config,
+                    isExplicitActivation = true
+                )
+            } else if (DefaultValuesForCrashReporting.DEFAULT_REPORT_CRASHES_ENABLED_FOR_ANONYMOUS_ACTIVATION) {
                 jvmCrashClientController.setUpCrashHandler()
                 jvmCrashClientController.registerTechnicalCrashConsumers(context, reporterFactoryProvider)
-                config?.let {
-                    jvmCrashClientController.registerApplicationCrashConsumer(context, reporterFactoryProvider, it)
-                }
             } else {
                 jvmCrashClientController.clearCrashConsumers()
             }
@@ -67,8 +71,4 @@ internal class AppMetricaCore(
     private fun AppMetricaConfig?.shouldTrackAppOpen(): Boolean = this?.let {
         it.appOpenTrackingEnabled ?: DefaultValues.DEFAULT_APP_OPEN_TRACKING_ENABLED
     } ?: DefaultValues.DEFAULT_APP_OPEN_TRACKING_ENABLED_FOR_ANONYMOUS_ACTIVATION
-
-    private fun AppMetricaConfig?.shouldCollectCrashes(): Boolean = this?.let {
-        it.crashReporting ?: DefaultValuesForCrashReporting.DEFAULT_REPORTS_CRASHES_ENABLED
-    } ?: DefaultValuesForCrashReporting.DEFAULT_REPORT_CRASHES_ENABLED_FOR_ANONYMOUS_ACTIVATION
 }

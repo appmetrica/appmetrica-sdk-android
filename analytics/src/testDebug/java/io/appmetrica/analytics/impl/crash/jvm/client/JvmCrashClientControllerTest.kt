@@ -18,8 +18,11 @@ import org.junit.Rule
 import org.junit.Test
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.verifyNoInteractions
+import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoMoreInteractions
@@ -31,6 +34,7 @@ internal class JvmCrashClientControllerTest : CommonTest() {
     private val context: Context = mock()
     private val apiKey = UUID.randomUUID().toString()
     private val config = AppMetricaConfig.newConfigBuilder(apiKey).build()
+    private val explicitConfig = AppMetricaConfig.newConfigBuilder(UUID.randomUUID().toString()).build()
     private val enabledConfig = AppMetricaConfig.newConfigBuilder(apiKey)
         .withCrashReporting(true)
         .build()
@@ -50,9 +54,11 @@ internal class JvmCrashClientControllerTest : CommonTest() {
 
     @get:Rule
     val applicationCrashProcessorCreatorMockedConstructionRule = constructionRule<ApplicationCrashProcessorCreator> {
-        on { createCrashProcessor(context, config, reporterFactoryProvider) } doReturn applicationCrashProcessor
-        on { createCrashProcessor(context, enabledConfig, reporterFactoryProvider) } doReturn applicationCrashProcessor
+        on {
+            createCrashProcessor(eq(context), eq(reporterFactoryProvider), any())
+        } doReturn applicationCrashProcessor
     }
+    private val applicationCrashProcessorCreator by applicationCrashProcessorCreatorMockedConstructionRule
 
     @get:Rule
     val appMetricaUncaughtExceptionHandlerMockedConstructionRule =
@@ -100,30 +106,32 @@ internal class JvmCrashClientControllerTest : CommonTest() {
     }
 
     @Test
-    fun `activation with default crash reporting registers application before technical consumers`() {
-        jvmCrashClientController.applyActivationConfig(context, reporterFactoryProvider, config)
+    fun `anonymous activation registers technical consumers before the application consumer`() {
+        jvmCrashClientController.applyActivationConfig(context, reporterFactoryProvider, config, false)
 
-        inOrder(crashProcessorComposite, logger) {
-            verify(crashProcessorComposite).register(applicationCrashProcessor)
+        inOrder(crashProcessorComposite) {
             verify(crashProcessorComposite)
                 .register(listOf(firstTechnicalCrashProcessor, secondTechnicalCrashProcessor))
-            verify(logger).info("Register application crash handler")
+            verify(crashProcessorComposite).register(applicationCrashProcessor)
         }
         verifyNoMoreInteractions(crashProcessorComposite)
     }
 
     @Test
-    fun `activation with crash reporting enabled registers crash consumers`() {
-        jvmCrashClientController.applyActivationConfig(context, reporterFactoryProvider, enabledConfig)
+    fun `explicit activation registers technical consumers before the application consumer`() {
+        jvmCrashClientController.applyActivationConfig(context, reporterFactoryProvider, enabledConfig, true)
 
-        verify(crashProcessorComposite).register(applicationCrashProcessor)
-        verify(crashProcessorComposite).register(listOf(firstTechnicalCrashProcessor, secondTechnicalCrashProcessor))
+        inOrder(crashProcessorComposite) {
+            verify(crashProcessorComposite)
+                .register(listOf(firstTechnicalCrashProcessor, secondTechnicalCrashProcessor))
+            verify(crashProcessorComposite).register(applicationCrashProcessor)
+        }
         verifyNoMoreInteractions(crashProcessorComposite)
     }
 
     @Test
     fun `activation with crash reporting disabled clears crash consumers`() {
-        jvmCrashClientController.applyActivationConfig(context, reporterFactoryProvider, disabledConfig)
+        jvmCrashClientController.applyActivationConfig(context, reporterFactoryProvider, disabledConfig, true)
 
         inOrder(crashProcessorComposite, logger) {
             verify(crashProcessorComposite).clearAllCrashProcessors()
@@ -135,10 +143,10 @@ internal class JvmCrashClientControllerTest : CommonTest() {
     @Test
     fun `activation uses the current main logger after it changes`() {
         val mainLogger: PublicLogger = mock()
-        jvmCrashClientController.applyActivationConfig(context, reporterFactoryProvider, config)
+        jvmCrashClientController.applyActivationConfig(context, reporterFactoryProvider, config, false)
 
         loggerStorageRule.staticMock.on { LoggerStorage.getMainPublicOrAnonymousLogger() } doReturn mainLogger
-        jvmCrashClientController.applyActivationConfig(context, reporterFactoryProvider, disabledConfig)
+        jvmCrashClientController.applyActivationConfig(context, reporterFactoryProvider, disabledConfig, true)
 
         verify(logger).info("Register application crash handler")
         verify(mainLogger).info("Disable all crash handlers")
@@ -163,19 +171,50 @@ internal class JvmCrashClientControllerTest : CommonTest() {
     }
 
     @Test
-    fun registerApplicationCrashConsumer() {
-        jvmCrashClientController.setUpCrashHandler()
-        jvmCrashClientController.registerApplicationCrashConsumer(context, reporterFactoryProvider, config)
-        verify(crashProcessorComposite).register(applicationCrashProcessor)
+    fun `explicit activation updates the registered application consumer`() {
+        jvmCrashClientController.applyActivationConfig(context, reporterFactoryProvider, config, false)
+        val configProvider = argumentCaptor<() -> AppMetricaConfig?>()
+        verify(applicationCrashProcessorCreator)
+            .createCrashProcessor(eq(context), eq(reporterFactoryProvider), configProvider.capture())
+        assertThat(configProvider.firstValue()).isSameAs(config)
+
+        clearInvocations(crashProcessorComposite, applicationCrashProcessorCreator)
+        jvmCrashClientController.applyActivationConfig(context, reporterFactoryProvider, explicitConfig, true)
+
+        assertThat(configProvider.firstValue()).isSameAs(explicitConfig)
+        verifyNoInteractions(crashProcessorComposite, applicationCrashProcessorCreator)
     }
 
     @Test
-    fun `registerApplicationCrashConsumer twice`() {
-        jvmCrashClientController.setUpCrashHandler()
-        jvmCrashClientController.registerApplicationCrashConsumer(context, reporterFactoryProvider, config)
+    fun `late anonymous activation does not disable explicit crash collection`() {
+        jvmCrashClientController.applyActivationConfig(context, reporterFactoryProvider, enabledConfig, true)
         clearInvocations(crashProcessorComposite)
-        jvmCrashClientController.registerApplicationCrashConsumer(context, reporterFactoryProvider, config)
+
+        jvmCrashClientController.applyActivationConfig(context, reporterFactoryProvider, disabledConfig, false)
+
         verifyNoInteractions(crashProcessorComposite)
+    }
+
+    @Test
+    fun `late anonymous activation does not enable disabled explicit crash collection`() {
+        jvmCrashClientController.applyActivationConfig(context, reporterFactoryProvider, disabledConfig, true)
+        clearInvocations(crashProcessorComposite)
+
+        jvmCrashClientController.applyActivationConfig(context, reporterFactoryProvider, enabledConfig, false)
+
+        verifyNoInteractions(crashProcessorComposite)
+    }
+
+    @Test
+    fun `explicit activation enables crash collection after disabled anonymous activation`() {
+        jvmCrashClientController.applyActivationConfig(context, reporterFactoryProvider, disabledConfig, false)
+        clearInvocations(crashProcessorComposite)
+
+        jvmCrashClientController.applyActivationConfig(context, reporterFactoryProvider, explicitConfig, true)
+
+        verify(crashProcessorComposite).register(listOf(firstTechnicalCrashProcessor, secondTechnicalCrashProcessor))
+        verify(crashProcessorComposite).register(applicationCrashProcessor)
+        verifyNoMoreInteractions(crashProcessorComposite)
     }
 
     @Test
@@ -186,15 +225,12 @@ internal class JvmCrashClientControllerTest : CommonTest() {
 
     @Test
     fun `clearCrashConsumers and register again`() {
-        jvmCrashClientController.setUpCrashHandler()
-        jvmCrashClientController.registerTechnicalCrashConsumers(context, reporterFactoryProvider)
-        jvmCrashClientController.registerApplicationCrashConsumer(context, reporterFactoryProvider, config)
+        jvmCrashClientController.applyActivationConfig(context, reporterFactoryProvider, config, false)
         jvmCrashClientController.clearCrashConsumers()
 
         clearInvocations(crashProcessorComposite)
 
-        jvmCrashClientController.registerTechnicalCrashConsumers(context, reporterFactoryProvider)
-        jvmCrashClientController.registerApplicationCrashConsumer(context, reporterFactoryProvider, config)
+        jvmCrashClientController.applyActivationConfig(context, reporterFactoryProvider, explicitConfig, true)
 
         verify(crashProcessorComposite).register(listOf(firstTechnicalCrashProcessor, secondTechnicalCrashProcessor))
         verify(crashProcessorComposite).register(applicationCrashProcessor)

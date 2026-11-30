@@ -12,6 +12,7 @@ import io.appmetrica.gradle.testutils.rules.MockedStaticRule.Companion.on
 import io.appmetrica.gradle.testutils.rules.MockedStaticRule.Companion.staticRule
 import org.junit.Rule
 import org.junit.Test
+import org.mockito.kotlin.any
 import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
@@ -29,7 +30,7 @@ internal class CrashReporterTest : CommonTest() {
     private val reportsHandler: ReportsHandler = mock()
 
     private val crashReporterFieldsProvider: CrashReporterFieldsProvider = mock {
-        on { reporterEnvironment } doReturn reporterEnvironment
+        on { createReporterEnvironment(any()) } doReturn reporterEnvironment
         on { crashReporterContext } doReturn cashReporterContext
         on { reportsHandler } doReturn reportsHandler
     }
@@ -85,22 +86,28 @@ internal class CrashReporterTest : CommonTest() {
 
     @Test
     fun reportUnhandledException() {
-        crashReporter.reportUnhandledException(unhandledException)
+        crashReporter.forConfig(config, false).reportUnhandledException(unhandledException)
+        verify(crashReporterFieldsProvider).createReporterEnvironment(config)
         verify(reportsHandler).reportCrash(unhandledException, reporterEnvironment)
         verify(logger).info("Unhandled exception received: $unhandledException")
     }
 
     @Test
-    fun `updateConfig with errorEnvironment`() {
-        crashReporter.updateConfig(config)
+    fun `binds new error environment values when updating the configuration`() {
+        crashReporter.forConfig(config, true)
         verify(reporterEnvironment).putErrorEnvironmentValue(firstEnvironmentKey, firstEnvironmentValue)
         verify(reporterEnvironment).putErrorEnvironmentValue(secondEnvironmentKey, secondEnvironmentValue)
     }
 
     @Test
-    fun `updateConfig without errorEnvironment`() {
-        AppMetricaConfig.newConfigBuilder(apiKey).build()
-        crashReporter.updateConfig(AppMetricaConfig.newConfigBuilder(oneMoreApiKey).build())
+    fun `leaves shared error environment untouched when the new configuration has no values`() {
+        crashReporter.forConfig(AppMetricaConfig.newConfigBuilder(oneMoreApiKey).build(), true)
+        verifyNoInteractions(reporterEnvironment)
+    }
+
+    @Test
+    fun `leaves shared error environment untouched when binding the initial configuration`() {
+        crashReporter.forConfig(config, false)
         verifyNoInteractions(reporterEnvironment)
     }
 }

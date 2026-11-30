@@ -36,7 +36,7 @@ internal class CrashReporterFieldsProviderTest : CommonTest() {
     val crashReporterContextMockedConstructionRule = constructionRule<CrashReporterContext>()
 
     private val crashReporterFieldsProvider by setUp {
-        CrashReporterFieldsProvider(processConfiguration, errorEnvironment, reportsHandler, config)
+        CrashReporterFieldsProvider(processConfiguration, errorEnvironment, reportsHandler)
     }
 
     @Test
@@ -45,8 +45,8 @@ internal class CrashReporterFieldsProviderTest : CommonTest() {
     }
 
     @Test
-    fun reporterEnvironment() {
-        assertThat(crashReporterFieldsProvider.reporterEnvironment).isEqualTo(reporterEnvironment)
+    fun `creates a crash environment with the supplied configuration`() {
+        assertThat(crashReporterFieldsProvider.createReporterEnvironment(config)).isEqualTo(reporterEnvironment)
 
         assertThat(reporterEnvironmentMockedConstructionRule.constructionMock.constructed()).hasSize(1)
         assertThat(reporterEnvironmentMockedConstructionRule.argumentInterceptor.flatArguments())

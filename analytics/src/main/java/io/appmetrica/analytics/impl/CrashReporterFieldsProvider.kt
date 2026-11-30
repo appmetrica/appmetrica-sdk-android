@@ -7,13 +7,12 @@ import io.appmetrica.analytics.internal.CounterConfiguration
 import io.appmetrica.analytics.internal.CounterConfigurationReporterType
 
 internal class CrashReporterFieldsProvider(
-    processConfiguration: ProcessConfiguration,
-    errorEnvironment: ErrorEnvironment,
+    private val processConfiguration: ProcessConfiguration,
+    private val errorEnvironment: ErrorEnvironment,
     val reportsHandler: ReportsHandler,
-    config: AppMetricaConfig,
 ) {
 
-    val reporterEnvironment = ReporterEnvironment(
+    fun createReporterEnvironment(config: AppMetricaConfig) = ReporterEnvironment(
         processConfiguration,
         CounterConfiguration(config, CounterConfigurationReporterType.CRASH),
         errorEnvironment,

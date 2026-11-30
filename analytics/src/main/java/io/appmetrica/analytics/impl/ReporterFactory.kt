@@ -138,19 +138,17 @@ internal class ReporterFactory(
 
     @Synchronized
     override fun getUnhandhedSituationReporter(config: AppMetricaConfig): IUnhandledSituationReporter {
-        return unhandledSituationReporter?.apply {
-            DebugLogger.info(tag, "Update config for crash reporter")
-            updateConfig(config)
-        } ?: let {
+        val cached = unhandledSituationReporter
+        val reporter = cached ?: run {
             DebugLogger.info(tag, "Create new unhandled situation reporter")
             val fieldsProvider = CrashReporterFieldsProvider(
                 processConfiguration,
                 mainReporterComponents.errorEnvironment,
-                reportsHandler,
-                config
+                reportsHandler
             )
-            CrashReporter(fieldsProvider)
-        }.also { unhandledSituationReporter = it }
+            CrashReporter(fieldsProvider).also { unhandledSituationReporter = it }
+        }
+        return reporter.forConfig(config, updateErrorEnvironment = cached != null)
     }
 
     private fun createMainReporter(

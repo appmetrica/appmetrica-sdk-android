@@ -130,7 +130,7 @@ internal class AppMetricaCoreTests : CommonTest() {
     fun `activate does not setUp crash collecting if disabled`() {
         val config = AppMetricaConfig.newConfigBuilder(apiKey).withCrashReporting(false).build()
         core.activate(config, reporterFactoryProvider)
-        verify(jvmCrashClientController).clearCrashConsumers()
+        verify(jvmCrashClientController).applyActivationConfig(context, reporterFactoryProvider, config, true)
         verifyNoMoreInteractions(jvmCrashClientController)
     }
 
@@ -138,11 +138,8 @@ internal class AppMetricaCoreTests : CommonTest() {
     fun `activate setUp crash collecting if enabled`() {
         val config = AppMetricaConfig.newConfigBuilder(apiKey).withCrashReporting(true).build()
         core.activate(config, reporterFactoryProvider)
-        inOrder(jvmCrashClientController) {
-            verify(jvmCrashClientController).setUpCrashHandler()
-            verify(jvmCrashClientController).registerTechnicalCrashConsumers(context, reporterFactoryProvider)
-            verify(jvmCrashClientController).registerApplicationCrashConsumer(context, reporterFactoryProvider, config)
-        }
+        verify(jvmCrashClientController).applyActivationConfig(context, reporterFactoryProvider, config, true)
+        verifyNoMoreInteractions(jvmCrashClientController)
     }
 
     @Test
@@ -161,22 +158,17 @@ internal class AppMetricaCoreTests : CommonTest() {
         clearInvocations(jvmCrashClientController)
         val config = AppMetricaConfig.newConfigBuilder(apiKey).withCrashReporting(true).build()
         core.activate(config, reporterFactoryProvider)
-        inOrder(jvmCrashClientController) {
-            verify(jvmCrashClientController).setUpCrashHandler()
-            verify(jvmCrashClientController).registerTechnicalCrashConsumers(context, reporterFactoryProvider)
-            verify(jvmCrashClientController).registerApplicationCrashConsumer(context, reporterFactoryProvider, config)
-        }
+        verify(jvmCrashClientController).applyActivationConfig(context, reporterFactoryProvider, config, true)
+        verifyNoMoreInteractions(jvmCrashClientController)
     }
 
     @Test
     fun `activate with config after activation without config disable crash collecting if disabled in config`() {
         core.activate(null, reporterFactoryProvider)
         clearInvocations(jvmCrashClientController)
-        core.activate(
-            AppMetricaConfig.newConfigBuilder(apiKey).withCrashReporting(false).build(),
-            reporterFactoryProvider
-        )
-        verify(jvmCrashClientController).clearCrashConsumers()
+        val config = AppMetricaConfig.newConfigBuilder(apiKey).withCrashReporting(false).build()
+        core.activate(config, reporterFactoryProvider)
+        verify(jvmCrashClientController).applyActivationConfig(context, reporterFactoryProvider, config, true)
         verifyNoMoreInteractions(jvmCrashClientController)
     }
 

@@ -1,7 +1,6 @@
 package io.appmetrica.analytics.impl.crash.jvm.client
 
 import android.content.Context
-import androidx.annotation.WorkerThread
 import io.appmetrica.analytics.AppMetricaConfig
 import io.appmetrica.analytics.coreutils.internal.logger.LoggerStorage
 import io.appmetrica.analytics.impl.ClientServiceLocator
@@ -19,20 +18,30 @@ internal class JvmCrashClientController {
     private lateinit var crashProcessorInstaller: ThreadUncaughtExceptionHandlerInstaller
 
     private var technicalCrashConsumersRegistered = false
-    private var mainCrashConsumerRegistered = false
+    private var explicitActivationApplied = false
 
-    @WorkerThread
+    @Volatile
+    private var applicationCrashConfig: AppMetricaConfig? = null
+
+    @Synchronized
     fun applyActivationConfig(
         context: Context,
         reporterFactoryProvider: IReporterFactoryProvider,
-        config: AppMetricaConfig
+        config: AppMetricaConfig,
+        isExplicitActivation: Boolean
     ) {
+        if (!isExplicitActivation && explicitActivationApplied) {
+            return
+        }
+        explicitActivationApplied = isExplicitActivation
+
         val logger = LoggerStorage.getMainPublicOrAnonymousLogger()
         val crashReportingEnabled =
             config.crashReporting ?: DefaultValuesForCrashReporting.DEFAULT_REPORTS_CRASHES_ENABLED
         if (crashReportingEnabled) {
-            registerApplicationCrashConsumer(context, reporterFactoryProvider, config)
+            setUpCrashHandler()
             registerTechnicalCrashConsumers(context, reporterFactoryProvider)
+            registerApplicationCrashConsumer(context, reporterFactoryProvider, config)
             logger.info("Register application crash handler")
         } else {
             clearCrashConsumers()
@@ -69,32 +78,28 @@ internal class JvmCrashClientController {
         technicalCrashConsumersRegistered = true
     }
 
-    @Synchronized
-    fun registerApplicationCrashConsumer(
+    private fun registerApplicationCrashConsumer(
         context: Context,
         reporterFactoryProvider: IReporterFactoryProvider,
         config: AppMetricaConfig
     ) {
-        if (mainCrashConsumerRegistered) {
-            DebugLogger.info(tag, "Application crash consumer has already been registered")
+        if (applicationCrashConfig != null) {
+            applicationCrashConfig = config
             return
         }
 
         DebugLogger.info(tag, "Register application crash consumer")
-        crashProcessor.register(
-            applicationCrashProcessorCreator.createCrashProcessor(
-                context,
-                config,
-                reporterFactoryProvider
-            )
-        )
-        mainCrashConsumerRegistered = true
+        val processor = applicationCrashProcessorCreator.createCrashProcessor(context, reporterFactoryProvider) {
+            applicationCrashConfig
+        }
+        applicationCrashConfig = config
+        crashProcessor.register(processor)
     }
 
     @Synchronized
     fun clearCrashConsumers() {
+        applicationCrashConfig = null
         crashProcessor.clearAllCrashProcessors()
         technicalCrashConsumersRegistered = false
-        mainCrashConsumerRegistered = false
     }
 }

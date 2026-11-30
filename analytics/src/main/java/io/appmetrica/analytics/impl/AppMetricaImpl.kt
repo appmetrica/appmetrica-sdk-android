@@ -289,7 +289,7 @@ internal class AppMetricaImpl @WorkerThread internal constructor(
     ) {
         DebugLogger.info(tag, "updateConfig")
         updatePublicLoggerState(config, logger)
-        core.jvmCrashClientController.applyActivationConfig(context, this, config)
+        core.jvmCrashClientController.applyActivationConfig(context, this, config, activateNonAnonymous)
         updateSessionAutoTrackingState(config)
         processConfiguration.update(config)
         startupHelper.setPublicLogger(logger)

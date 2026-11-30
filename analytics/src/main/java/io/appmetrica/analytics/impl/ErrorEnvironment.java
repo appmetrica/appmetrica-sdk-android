@@ -18,16 +18,16 @@ public class ErrorEnvironment {
         mLimitation = limitation;
     }
 
-    void put(String key, String value) {
+    synchronized void put(String key, String value) {
         mLimitation.tryToAddValue(mEnvironmentValues, key, value);
     }
 
-    void clear() {
+    synchronized void clear() {
         mEnvironmentValues.clear();
     }
 
     @Nullable
-    String toJsonString() {
+    synchronized String toJsonString() {
         return mEnvironmentValues.isEmpty() ? null : new JSONObject(mEnvironmentValues).toString();
     }
 

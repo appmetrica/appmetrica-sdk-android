@@ -7,11 +7,9 @@ import io.appmetrica.analytics.logger.appmetrica.internal.DebugLogger
 
 internal class CrashReporter(
     private val crashReporterFieldsProvider: CrashReporterFieldsProvider
-) : IUnhandledSituationReporter {
+) {
 
     private val tag = "[CrashReporter]"
-
-    private val reporterEnvironment: ReporterEnvironment = crashReporterFieldsProvider.reporterEnvironment
 
     init {
         ClientServiceLocator.getInstance().reporterLifecycleListener?.onCreateCrashReporter(
@@ -19,15 +17,22 @@ internal class CrashReporter(
         )
     }
 
-    override fun reportUnhandledException(unhandledException: UnhandledException) {
+    fun forConfig(config: AppMetricaConfig, updateErrorEnvironment: Boolean): IUnhandledSituationReporter {
+        val reporterEnvironment = crashReporterFieldsProvider.createReporterEnvironment(config)
+        if (updateErrorEnvironment) {
+            config.errorEnvironment?.forEach {
+                reporterEnvironment.putErrorEnvironmentValue(it.key, it.value)
+            }
+        }
+        return IUnhandledSituationReporter { exception -> reportUnhandledException(exception, reporterEnvironment) }
+    }
+
+    private fun reportUnhandledException(
+        unhandledException: UnhandledException,
+        reporterEnvironment: ReporterEnvironment
+    ) {
         DebugLogger.info(tag, "reportUnhandledException: %s", unhandledException.exception?.exceptionClass)
         crashReporterFieldsProvider.reportsHandler.reportCrash(unhandledException, reporterEnvironment)
         LoggerStorage.getMainPublicOrAnonymousLogger().info("Unhandled exception received: $unhandledException")
-    }
-
-    fun updateConfig(config: AppMetricaConfig) {
-        config.errorEnvironment?.forEach {
-            reporterEnvironment.putErrorEnvironmentValue(it.key, it.value)
-        }
     }
 }
