@@ -1,7 +1,7 @@
 # doc https://docs.gradle.org/current/userguide/platforms.html#sub:conventional-dependencies-toml
 
 [versions]
-selfGradlePlugins = "2.0.0-beta+131"
+selfGradlePlugins = "2.0.0-beta+136"
 
 # Build dependencies
 detekt = "1.23.3"
@@ -60,7 +60,7 @@ appMetricaProto = { id = "io.appmetrica.gradle.proto", version.ref = "selfGradle
 appMetricaAarCheck = { module = "io.appmetrica.gradle:aar-check", version.ref = "selfGradlePlugins" }
 appMetricaAndroidLibrary = { module = "io.appmetrica.gradle:android-library", version.ref = "selfGradlePlugins" }
 appMetricaJacoco = { module = "io.appmetrica.gradle:jacoco", version.ref = "selfGradlePlugins" }
-appMetricaMavenCentralPublish = { module = "io.appmetrica.gradle:maven-central-publish", version.ref = "selfGradlePlugins" }
+appMetricaMavenBundlePublish = { module = "io.appmetrica.gradle:maven-bundle-publish", version.ref = "selfGradlePlugins" }
 appMetricaNoLogs = { module = "io.appmetrica.gradle:no-logs", version.ref = "selfGradlePlugins" }
 appMetricaRepositories = { module = "io.appmetrica.gradle:repositories", version.ref = "selfGradlePlugins" }
 appMetricaUtils = { module = "io.appmetrica.gradle:utils", version.ref = "selfGradlePlugins" }

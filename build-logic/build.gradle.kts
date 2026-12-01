@@ -32,7 +32,7 @@ dependencies {
     implementation(appMetricaLibs.appMetricaAarCheck)
     implementation(appMetricaLibs.appMetricaAndroidLibrary)
     implementation(appMetricaLibs.appMetricaJacoco)
-    implementation(appMetricaLibs.appMetricaMavenCentralPublish)
+    implementation(appMetricaLibs.appMetricaMavenBundlePublish)
     implementation(appMetricaLibs.appMetricaNoLogs)
     implementation(appMetricaLibs.appMetricaUtils)
 }

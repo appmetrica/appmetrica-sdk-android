@@ -1,7 +1,7 @@
 package io.appmetrica.analytics.gradle.publishing
 
-import io.appmetrica.gradle.publishing.MavenCentralPublishExtension
-import io.appmetrica.gradle.publishing.MavenCentralPublishPlugin
+import io.appmetrica.gradle.publishing.MavenBundlePublishExtension
+import io.appmetrica.gradle.publishing.MavenBundlePublishPlugin
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.apply
@@ -12,7 +12,7 @@ import org.gradle.kotlin.dsl.withType
 class PublicPublishPlugin : Plugin<Project> {
 
     override fun apply(project: Project) {
-        project.apply<MavenCentralPublishPlugin>()
+        project.apply<MavenBundlePublishPlugin>()
 
         val ids = project.objects.setProperty(String::class.java)
 
@@ -27,7 +27,7 @@ class PublicPublishPlugin : Plugin<Project> {
                             }
                     }
                 }
-            project.configure<MavenCentralPublishExtension> {
+            project.configure<MavenBundlePublishExtension> {
                 artifactIds.set(ids)
             }
         }

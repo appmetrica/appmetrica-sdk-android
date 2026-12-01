@@ -3,6 +3,8 @@ pluginManagement {
         google()
         mavenCentral()
         gradlePluginPortal()
+        // For AppMetrica Gradle plugins
+        maven("https://ads.maven.yandex.net/")
     }
 }
 
@@ -12,6 +14,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // For AppMetrica Gradle plugins
+        maven("https://ads.maven.yandex.net/")
     }
     versionCatalogs {
         create("appMetricaLibs") {

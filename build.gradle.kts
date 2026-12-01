@@ -2,7 +2,7 @@ import com.android.build.api.dsl.LibraryExtension
 import io.appmetrica.analytics.gradle.AppMetricaModulePlugin
 import io.appmetrica.analytics.gradle.Constants
 import io.appmetrica.analytics.gradle.publishing.registerAggregateJavadocTask
-import io.appmetrica.gradle.publishing.MavenCentralPublishExtension
+import io.appmetrica.gradle.publishing.MavenBundlePublishExtension
 
 plugins {
     id("appmetrica-update-version")
@@ -43,7 +43,7 @@ buildTypes.forEach { buildType ->
     registerAggregateTask("publish", buildType, "PublicationToMavenLocal")
 }
 
-configure<MavenCentralPublishExtension> {
+configure<MavenBundlePublishExtension> {
     publishToMavenLocalTask.set(tasks.named("publishReleasePublicationToMavenLocal"))
 }
 
