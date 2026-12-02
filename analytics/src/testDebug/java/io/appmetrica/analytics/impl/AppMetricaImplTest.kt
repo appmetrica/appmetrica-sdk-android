@@ -12,7 +12,6 @@ import io.appmetrica.analytics.DeferredDeeplinkParametersListener
 import io.appmetrica.analytics.ReporterConfig
 import io.appmetrica.analytics.StartupParamsCallback
 import io.appmetrica.analytics.ValidationException
-import io.appmetrica.analytics.coreapi.internal.executors.ICommonExecutor
 import io.appmetrica.analytics.coreutils.internal.logger.LoggerStorage
 import io.appmetrica.analytics.impl.client.ProcessConfiguration
 import io.appmetrica.analytics.impl.crash.jvm.client.JvmCrashClientController
@@ -55,13 +54,11 @@ internal class AppMetricaImplTest : CommonTest() {
     private val context: Context = mock()
 
     private val defaultHandler: Handler = mock()
-    private val defaultExecutor: ICommonExecutor = mock()
     private val appOpenWatcher: AppOpenWatcher = mock()
     private val jvmCrashClientController: JvmCrashClientController = mock()
 
     private val appmetricaCore: IAppMetricaCore = mock {
         on { defaultHandler } doReturn defaultHandler
-        on { defaultExecutor } doReturn defaultExecutor
         on { appOpenWatcher } doReturn appOpenWatcher
         on { jvmCrashClientController } doReturn jvmCrashClientController
     }
@@ -154,7 +151,6 @@ internal class AppMetricaImplTest : CommonTest() {
         on { LoggerStorage.getOrCreatePublicLogger(apiKey) } doReturn publicLogger
     }
 
-    private val dataResultReceiver: DataResultReceiver = mock()
     private val processConfiguration: ProcessConfiguration = mock()
 
     private val reportsHandler: ReportsHandler = mock()
@@ -188,9 +184,9 @@ internal class AppMetricaImplTest : CommonTest() {
 
     @get:Rule
     val fieldsProviderMockedConstructionRule = constructionRule<AppMetricaImplFieldsProvider> {
-        on { createDataResultReceiver(eq(defaultHandler), any()) } doReturn dataResultReceiver
-        on { createProcessConfiguration(context, dataResultReceiver) } doReturn processConfiguration
-        on { createReportsHandler(processConfiguration, context, defaultExecutor) } doReturn reportsHandler
+        on {
+            createClientProcessComponents(eq(context), eq(appmetricaCore), any())
+        } doReturn ClientProcessComponents(processConfiguration, reportsHandler)
         on { createStartupHelper(context, reportsHandler, defaultHandler) } doReturn startupHelper
         on { createReferrerHelper(reportsHandler, clientPreferences, defaultHandler) } doReturn referrerHelper
         on {
@@ -198,6 +194,7 @@ internal class AppMetricaImplTest : CommonTest() {
         } doReturn reporterFactory
         on { createModuleStatusReporter(context) } doReturn moduleStatusReporter
     }
+    private val fieldsProvider: AppMetricaImplFieldsProvider by fieldsProviderMockedConstructionRule
 
     private val impl: AppMetricaImpl by setUp {
         whenever(clientServiceLocatorRule.currentProcessDetector.isMainProcess()).thenReturn(true)
@@ -206,10 +203,11 @@ internal class AppMetricaImplTest : CommonTest() {
 
     @Test
     fun `constructor modules registration`() {
-        inOrder(modulesSeeker, modulesController, moduleStatusReporter) {
+        inOrder(modulesSeeker, modulesController, moduleStatusReporter, fieldsProvider) {
             verify(modulesSeeker).discoverClientModules()
             verify(modulesController).initClientSide(clientContextImpl)
             verify(moduleStatusReporter).reportModulesStatus(modulesStatus + pluginModulesStatus)
+            verify(fieldsProvider).createClientProcessComponents(context, appmetricaCore, impl)
         }
     }
 
@@ -223,12 +221,25 @@ internal class AppMetricaImplTest : CommonTest() {
 
     @Test
     fun `constructor set reportsHandler to defaultOneShotMetricaConfig`() {
-        verify(defaultOneShotMetricaConfig).setReportsHandler(reportsHandler)
+        inOrder(defaultOneShotMetricaConfig, fieldsProvider) {
+            verify(defaultOneShotMetricaConfig).setReportsHandler(reportsHandler)
+            verify(fieldsProvider).createStartupHelper(context, reportsHandler, defaultHandler)
+        }
     }
 
     @Test
     fun `constructor set startupParamsProvider to reportsHandler`() {
-        verify(reportsHandler).setStartupParamsProvider(startupHelper)
+        inOrder(reportsHandler, fieldsProvider) {
+            verify(reportsHandler).setStartupParamsProvider(startupHelper)
+            verify(fieldsProvider).createReferrerHelper(reportsHandler, clientPreferences, defaultHandler)
+            verify(fieldsProvider).createReporterFactory(
+                context,
+                processConfiguration,
+                reportsHandler,
+                defaultHandler,
+                startupHelper
+            )
+        }
     }
 
     @Test

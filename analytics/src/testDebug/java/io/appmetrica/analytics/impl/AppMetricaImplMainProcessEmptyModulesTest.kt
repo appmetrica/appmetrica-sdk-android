@@ -2,7 +2,6 @@ package io.appmetrica.analytics.impl
 
 import android.content.Context
 import android.os.Handler
-import io.appmetrica.analytics.coreapi.internal.executors.ICommonExecutor
 import io.appmetrica.analytics.impl.crash.jvm.client.JvmCrashClientController
 import io.appmetrica.analytics.impl.modules.ModuleStatus
 import io.appmetrica.analytics.impl.modules.ModuleStatusReporter
@@ -31,13 +30,11 @@ internal class AppMetricaImplMainProcessEmptyModulesTest : CommonTest() {
     private val context: Context = mock()
 
     private val defaultHandler: Handler = mock()
-    private val defaultExecutor: ICommonExecutor = mock()
     private val appOpenWatcher: AppOpenWatcher = mock()
     private val jvmCrashClientController: JvmCrashClientController = mock()
 
     private val appmetricaCore: IAppMetricaCore = mock {
         on { defaultHandler } doReturn defaultHandler
-        on { defaultExecutor } doReturn defaultExecutor
         on { appOpenWatcher } doReturn appOpenWatcher
         on { jvmCrashClientController } doReturn jvmCrashClientController
     }
@@ -65,9 +62,9 @@ internal class AppMetricaImplMainProcessEmptyModulesTest : CommonTest() {
 
     @get:Rule
     val fieldsProviderConstructionRule = constructionRule<AppMetricaImplFieldsProvider> {
-        on { createDataResultReceiver(any(), any()) } doReturn mock()
-        on { createProcessConfiguration(any(), any()) } doReturn mock()
-        on { createReportsHandler(any(), any(), any()) } doReturn mock()
+        on {
+            createClientProcessComponents(any(), any(), any())
+        } doReturn ClientProcessComponents(mock(), mock())
         on { createStartupHelper(any(), any(), any()) } doReturn mock()
         on { createReferrerHelper(any(), any(), any()) } doReturn mock()
         on { createReporterFactory(any(), any(), any(), any(), any()) } doReturn mock()

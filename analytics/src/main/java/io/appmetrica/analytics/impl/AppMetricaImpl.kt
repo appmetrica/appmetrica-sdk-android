@@ -15,7 +15,6 @@ import io.appmetrica.analytics.StartupParamsCallback
 import io.appmetrica.analytics.coreutils.internal.ApiKeyUtils.createPartialApiKey
 import io.appmetrica.analytics.coreutils.internal.WrapUtils
 import io.appmetrica.analytics.coreutils.internal.logger.LoggerStorage
-import io.appmetrica.analytics.impl.client.ProcessConfiguration
 import io.appmetrica.analytics.impl.db.preferences.PreferencesClientDbStorage
 import io.appmetrica.analytics.impl.modules.ModulesSeeker
 import io.appmetrica.analytics.impl.modules.client.context.ClientContextImpl
@@ -39,9 +38,8 @@ internal class AppMetricaImpl @WorkerThread internal constructor(
         ClientServiceLocator.getInstance().getPreferencesClientDbStorage(context)
     private val startupHelper: StartupHelper
     private val referrerHelper: ReferrerHelper
-    private val processConfiguration: ProcessConfiguration
+    private val clientProcessComponents: ClientProcessComponents
     private val reporterFactory: ReporterFactory
-    private val reportsHandler: ReportsHandler
     private val defaultOneShotMetricaConfig: DefaultOneShotMetricaConfig
     private val sessionsTrackingManager: SessionsTrackingManager
 
@@ -60,15 +58,9 @@ internal class AppMetricaImpl @WorkerThread internal constructor(
             val pluginStatus = PluginModuleStatusDetector(KnownPluginModuleDescriptors.ALL).detect()
             fieldsProvider.createModuleStatusReporter(context).reportModulesStatus(status + pluginStatus)
         }
-        val dataResultReceiver = fieldsProvider.createDataResultReceiver(core.defaultHandler, this)
-        processConfiguration =
-            fieldsProvider.createProcessConfiguration(context, dataResultReceiver)
+        clientProcessComponents = fieldsProvider.createClientProcessComponents(context, core, this)
+        val reportsHandler = clientProcessComponents.reportsHandler
         defaultOneShotMetricaConfig = clientServiceLocator.defaultOneShotConfig
-        reportsHandler = fieldsProvider.createReportsHandler(
-            processConfiguration,
-            context,
-            core.defaultExecutor
-        )
         defaultOneShotMetricaConfig.setReportsHandler(reportsHandler)
         startupHelper = fieldsProvider.createStartupHelper(
             context,
@@ -83,7 +75,7 @@ internal class AppMetricaImpl @WorkerThread internal constructor(
         )
         reporterFactory = fieldsProvider.createReporterFactory(
             context,
-            processConfiguration,
+            clientProcessComponents.processConfiguration,
             reportsHandler,
             core.defaultHandler,
             startupHelper
@@ -253,7 +245,7 @@ internal class AppMetricaImpl @WorkerThread internal constructor(
         callback: StartupParamsCallback,
         params: List<String>
     ) {
-        startupHelper.requestStartupParams(callback, params, processConfiguration.clientClids)
+        startupHelper.requestStartupParams(callback, params, clientProcessComponents.processConfiguration.clientClids)
     }
 
     @WorkerThread
@@ -291,10 +283,10 @@ internal class AppMetricaImpl @WorkerThread internal constructor(
         updatePublicLoggerState(config, logger)
         core.jvmCrashClientController.applyActivationConfig(context, this, config, activateNonAnonymous)
         updateSessionAutoTrackingState(config)
-        processConfiguration.update(config)
+        clientProcessComponents.processConfiguration.update(config)
         startupHelper.setPublicLogger(logger)
         startupHelper.applyConfig(config)
-        reportsHandler.updatePreActivationConfig(
+        clientProcessComponents.reportsHandler.updatePreActivationConfig(
             config.locationTracking,
             config.dataSendingEnabled,
             config.advIdentifiersTracking,

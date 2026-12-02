@@ -14,16 +14,20 @@ import io.appmetrica.gradle.testutils.rules.MockedConstructionRule.Companion.con
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.Rule
 import org.junit.Test
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 
 internal class AppMetricaImplFieldsProviderTest : CommonTest() {
 
     private val handler: Handler = mock()
-    private val appMetrica: AppMetricaImpl = mock()
-    private val receiver: DataResultReceiver = mock()
+    private val receiver: DataResultReceiver.Receiver = mock()
     private val processConfiguration: ProcessConfiguration = mock()
     private val reportsHandler: ReportsHandler = mock()
     private val commonExecutor: ICommonExecutor = mock()
+    private val core: IAppMetricaCore = mock {
+        on { defaultHandler } doReturn handler
+        on { defaultExecutor } doReturn commonExecutor
+    }
     private val startupHelper: StartupHelper = mock()
     private val preferences: PreferencesClientDbStorage = mock()
     private var context: Context = mock()
@@ -55,31 +59,20 @@ internal class AppMetricaImplFieldsProviderTest : CommonTest() {
     private val fieldsProvider by setUp { AppMetricaImplFieldsProvider() }
 
     @Test
-    fun createDataResultReceiver() {
-        assertThat(fieldsProvider.createDataResultReceiver(handler, appMetrica))
-            .isEqualTo(dataResultReceiverRule.constructionMock.constructed().first())
-        assertThat(dataResultReceiverRule.constructionMock.constructed()).hasSize(1)
+    fun `client process components share the result receiver and process configuration`() {
+        val clientProcessComponents = fieldsProvider.createClientProcessComponents(context, core, receiver)
+
+        val dataResultReceiver = dataResultReceiverRule.constructionMock.constructed().single()
+        val processConfiguration = processConfigurationRule.constructionMock.constructed().single()
+        val reportsHandler = reportsHandlerRule.constructionMock.constructed().single()
         assertThat(dataResultReceiverRule.argumentInterceptor.flatArguments())
-            .containsExactly(handler, appMetrica)
-    }
-
-    @Test
-    fun createProcessConfiguration() {
-        assertThat(fieldsProvider.createProcessConfiguration(context, receiver))
-            .isEqualTo(processConfigurationRule.constructionMock.constructed().first())
-        assertThat(processConfigurationRule.constructionMock.constructed())
-            .hasSize(1)
+            .containsExactly(handler, receiver)
         assertThat(processConfigurationRule.argumentInterceptor.flatArguments())
-            .containsExactly(context, receiver)
-    }
-
-    @Test
-    fun createReportsHandler() {
-        assertThat(fieldsProvider.createReportsHandler(processConfiguration, context, commonExecutor))
-            .isEqualTo(reportsHandlerRule.constructionMock.constructed().first())
-        assertThat(reportsHandlerRule.constructionMock.constructed()).hasSize(1)
+            .containsExactly(context, dataResultReceiver)
         assertThat(reportsHandlerRule.argumentInterceptor.flatArguments())
             .containsExactly(processConfiguration, context, commonExecutor)
+        assertThat(clientProcessComponents.processConfiguration).isSameAs(processConfiguration)
+        assertThat(clientProcessComponents.reportsHandler).isSameAs(reportsHandler)
     }
 
     @Test

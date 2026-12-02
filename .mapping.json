@@ -361,6 +361,7 @@
   "analytics/src/main/java/io/appmetrica/analytics/impl/ClientIdentifiersProvider.java":"mobile/metrika/android/appmetrica/appmetrica-sdk/analytics/src/main/java/io/appmetrica/analytics/impl/ClientIdentifiersProvider.java",
   "analytics/src/main/java/io/appmetrica/analytics/impl/ClientIdentifiersProviderFactory.java":"mobile/metrika/android/appmetrica/appmetrica-sdk/analytics/src/main/java/io/appmetrica/analytics/impl/ClientIdentifiersProviderFactory.java",
   "analytics/src/main/java/io/appmetrica/analytics/impl/ClientMigrationManager.kt":"mobile/metrika/android/appmetrica/appmetrica-sdk/analytics/src/main/java/io/appmetrica/analytics/impl/ClientMigrationManager.kt",
+  "analytics/src/main/java/io/appmetrica/analytics/impl/ClientProcessComponents.kt":"mobile/metrika/android/appmetrica/appmetrica-sdk/analytics/src/main/java/io/appmetrica/analytics/impl/ClientProcessComponents.kt",
   "analytics/src/main/java/io/appmetrica/analytics/impl/ClientReportsQueue.kt":"mobile/metrika/android/appmetrica/appmetrica-sdk/analytics/src/main/java/io/appmetrica/analytics/impl/ClientReportsQueue.kt",
   "analytics/src/main/java/io/appmetrica/analytics/impl/ClientReportsQueueBudget.kt":"mobile/metrika/android/appmetrica/appmetrica-sdk/analytics/src/main/java/io/appmetrica/analytics/impl/ClientReportsQueueBudget.kt",
   "analytics/src/main/java/io/appmetrica/analytics/impl/ClientReportsQueueCategory.kt":"mobile/metrika/android/appmetrica/appmetrica-sdk/analytics/src/main/java/io/appmetrica/analytics/impl/ClientReportsQueueCategory.kt",

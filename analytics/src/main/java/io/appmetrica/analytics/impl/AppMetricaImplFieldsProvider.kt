@@ -2,7 +2,6 @@ package io.appmetrica.analytics.impl
 
 import android.content.Context
 import android.os.Handler
-import io.appmetrica.analytics.coreapi.internal.executors.ICommonExecutor
 import io.appmetrica.analytics.impl.client.ProcessConfiguration
 import io.appmetrica.analytics.impl.db.preferences.PreferencesClientDbStorage
 import io.appmetrica.analytics.impl.modules.ModuleStatusReporter
@@ -10,19 +9,16 @@ import io.appmetrica.analytics.impl.referrer.client.ReferrerHelper
 import io.appmetrica.analytics.impl.startup.StartupHelper
 
 internal class AppMetricaImplFieldsProvider {
-    fun createDataResultReceiver(handler: Handler, appMetrica: AppMetricaImpl): DataResultReceiver =
-        DataResultReceiver(handler, appMetrica)
-
-    fun createProcessConfiguration(
+    fun createClientProcessComponents(
         context: Context,
-        dataResultReceiver: DataResultReceiver
-    ): ProcessConfiguration = ProcessConfiguration(context, dataResultReceiver)
-
-    fun createReportsHandler(
-        processConfiguration: ProcessConfiguration,
-        context: Context,
-        executor: ICommonExecutor
-    ): ReportsHandler = ReportsHandler(processConfiguration, context, executor)
+        core: IAppMetricaCore,
+        receiver: DataResultReceiver.Receiver
+    ): ClientProcessComponents {
+        val dataResultReceiver = DataResultReceiver(core.defaultHandler, receiver)
+        val processConfiguration = ProcessConfiguration(context, dataResultReceiver)
+        val reportsHandler = ReportsHandler(processConfiguration, context, core.defaultExecutor)
+        return ClientProcessComponents(processConfiguration, reportsHandler)
+    }
 
     fun createStartupHelper(
         context: Context,
