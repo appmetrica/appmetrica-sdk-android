@@ -47,6 +47,8 @@ public class ClientServiceLocator {
     @NonNull
     private final DefaultOneShotMetricaConfig defaultOneShotConfig;
     @NonNull
+    private final ErrorEnvironment errorEnvironment = new ErrorEnvironment();
+    @NonNull
     private final ClientExecutorProvider clientExecutorProvider;
     @NonNull
     private final AppMetricaServiceDelayHandler appMetricaServiceDelayHandler;
@@ -174,6 +176,11 @@ public class ClientServiceLocator {
     @NonNull
     public DefaultOneShotMetricaConfig getDefaultOneShotConfig() {
         return defaultOneShotConfig;
+    }
+
+    @NonNull
+    public ErrorEnvironment getErrorEnvironment() {
+        return errorEnvironment;
     }
 
     @NonNull

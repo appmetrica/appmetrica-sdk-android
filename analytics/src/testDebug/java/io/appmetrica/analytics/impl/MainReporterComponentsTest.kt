@@ -13,7 +13,6 @@ import io.appmetrica.analytics.impl.crash.jvm.converter.UnhandledExceptionConver
 import io.appmetrica.analytics.impl.crash.ndk.NativeCrashClient
 import io.appmetrica.analytics.impl.preloadinfo.PreloadInfoWrapper
 import io.appmetrica.analytics.impl.startup.StartupHelper
-import io.appmetrica.analytics.impl.utils.limitation.SimpleMapLimitation
 import io.appmetrica.analytics.internal.CounterConfiguration
 import io.appmetrica.analytics.internal.CounterConfigurationReporterType
 import io.appmetrica.analytics.logger.appmetrica.internal.PublicLogger
@@ -86,12 +85,6 @@ internal class MainReporterComponentsTest : CommonTest() {
     @get:Rule
     val preloadInfoWrapperMockedConstructionRule = constructionRule<PreloadInfoWrapper>()
 
-    @get:Rule
-    val errorEnvironmentMockedConstructionRule = constructionRule<ErrorEnvironment>()
-
-    @get:Rule
-    val simpleMapLimitationMockedConstructionRule = constructionRule<SimpleMapLimitation>()
-
     private val logger: PublicLogger = mock()
 
     @get:Rule
@@ -131,19 +124,11 @@ internal class MainReporterComponentsTest : CommonTest() {
             .containsExactly(
                 processConfiguration,
                 counterConfigurationMockedConstructionRule.constructionMock.constructed().first(),
-                errorEnvironmentMockedConstructionRule.constructionMock.constructed().first()
+                ClientServiceLocator.getInstance().errorEnvironment
             )
         assertThat(counterConfigurationMockedConstructionRule.constructionMock.constructed()).hasSize(1)
         assertThat(counterConfigurationMockedConstructionRule.argumentInterceptor.flatArguments())
             .containsExactly(CounterConfigurationReporterType.MAIN)
-
-        assertThat(errorEnvironmentMockedConstructionRule.constructionMock.constructed()).hasSize(1)
-        assertThat(errorEnvironmentMockedConstructionRule.argumentInterceptor.flatArguments())
-            .containsExactly(simpleMapLimitationMockedConstructionRule.constructionMock.constructed().first())
-
-        assertThat(simpleMapLimitationMockedConstructionRule.constructionMock.constructed()).hasSize(1)
-        assertThat(simpleMapLimitationMockedConstructionRule.argumentInterceptor.flatArguments())
-            .containsExactly(logger, ErrorEnvironment.TAG)
     }
 
     @Test

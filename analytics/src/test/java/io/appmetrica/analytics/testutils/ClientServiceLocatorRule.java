@@ -12,6 +12,7 @@ import io.appmetrica.analytics.impl.ClientConfigSerializer;
 import io.appmetrica.analytics.impl.ClientServiceLocator;
 import io.appmetrica.analytics.impl.ContextAppearedListener;
 import io.appmetrica.analytics.impl.DefaultOneShotMetricaConfig;
+import io.appmetrica.analytics.impl.ErrorEnvironment;
 import io.appmetrica.analytics.impl.ExtraMetaInfoRetriever;
 import io.appmetrica.analytics.impl.ScreenInfoRetriever;
 import io.appmetrica.analytics.impl.SessionsTrackingManager;
@@ -101,6 +102,7 @@ public class ClientServiceLocatorRule extends ExternalResource {
         startupParams = mock(StartupParams.class);
         when(instance.getClientExecutorProvider()).thenReturn(clientExecutorProvider);
         when(instance.getDefaultOneShotConfig()).thenReturn(mDefaultOneShotMetricaConfig);
+        when(instance.getErrorEnvironment()).thenReturn(new ErrorEnvironment());
         when(instance.getCurrentProcessDetector()).thenReturn(currentProcessDetector);
         when(instance.getProcessNameProvider()).thenReturn(processNameProvider);
         when(instance.getAppMetricaServiceProcessDetector()).thenReturn(appMetricaServiceProcessDetector);

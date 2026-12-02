@@ -17,13 +17,8 @@ internal class CrashReporter(
         )
     }
 
-    fun forConfig(config: AppMetricaConfig, updateErrorEnvironment: Boolean): IUnhandledSituationReporter {
+    fun forConfig(config: AppMetricaConfig): IUnhandledSituationReporter {
         val reporterEnvironment = crashReporterFieldsProvider.createReporterEnvironment(config)
-        if (updateErrorEnvironment) {
-            config.errorEnvironment?.forEach {
-                reporterEnvironment.putErrorEnvironmentValue(it.key, it.value)
-            }
-        }
         return IUnhandledSituationReporter { exception -> reportUnhandledException(exception, reporterEnvironment) }
     }
 

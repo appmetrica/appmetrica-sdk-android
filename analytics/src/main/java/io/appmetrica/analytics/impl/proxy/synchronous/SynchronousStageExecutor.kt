@@ -63,7 +63,9 @@ internal class SynchronousStageExecutor @VisibleForTesting constructor(
 
     fun clearAppEnvironment() {}
 
-    fun clearErrorEnvironment() {}
+    fun clearErrorEnvironment() {
+        ClientServiceLocator.getInstance().errorEnvironment.clear()
+    }
 
     fun sendEventsBuffer() {}
 
@@ -170,6 +172,7 @@ internal class SynchronousStageExecutor @VisibleForTesting constructor(
         key: String,
         value: String?
     ) {
+        ClientServiceLocator.getInstance().errorEnvironment.put(key, value)
     }
 
     fun activateReporter(

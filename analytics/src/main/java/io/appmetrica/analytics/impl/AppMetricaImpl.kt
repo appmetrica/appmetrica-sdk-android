@@ -370,12 +370,12 @@ internal class AppMetricaImpl @WorkerThread internal constructor(
 
     @WorkerThread
     override fun putErrorEnvironmentValue(key: String, value: String?) {
-        mainReporter.putErrorEnvironmentValue(key, value)
+        mainReporterApiConsumerProvider?.mainReporter?.syncNativeErrorEnvironment()
     }
 
     @WorkerThread
     override fun clearErrorEnvironment() {
-        mainReporter.clearErrorEnvironment()
+        mainReporterApiConsumerProvider?.mainReporter?.syncNativeErrorEnvironment()
     }
 
     @WorkerThread

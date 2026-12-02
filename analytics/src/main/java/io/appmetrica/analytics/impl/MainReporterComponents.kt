@@ -2,7 +2,6 @@ package io.appmetrica.analytics.impl
 
 import android.content.Context
 import io.appmetrica.analytics.AppMetricaConfig
-import io.appmetrica.analytics.coreutils.internal.logger.LoggerStorage
 import io.appmetrica.analytics.impl.client.ProcessConfiguration
 import io.appmetrica.analytics.impl.crash.PluginErrorDetailsConverter
 import io.appmetrica.analytics.impl.crash.jvm.converter.AnrConverter
@@ -12,7 +11,6 @@ import io.appmetrica.analytics.impl.crash.jvm.converter.UnhandledExceptionConver
 import io.appmetrica.analytics.impl.crash.ndk.NativeCrashClient
 import io.appmetrica.analytics.impl.preloadinfo.PreloadInfoWrapper
 import io.appmetrica.analytics.impl.startup.StartupHelper
-import io.appmetrica.analytics.impl.utils.limitation.SimpleMapLimitation
 import io.appmetrica.analytics.internal.CounterConfiguration
 import io.appmetrica.analytics.internal.CounterConfigurationReporterType
 import io.appmetrica.analytics.logger.appmetrica.internal.PublicLogger
@@ -29,9 +27,7 @@ internal class MainReporterComponents(
 
     val extraMetaInfoRetriever = ExtraMetaInfoRetriever(context)
 
-    val errorEnvironment = ErrorEnvironment(
-        SimpleMapLimitation(LoggerStorage.getMainPublicOrAnonymousLogger(), ErrorEnvironment.TAG)
-    )
+    val errorEnvironment: ErrorEnvironment = ClientServiceLocator.getInstance().errorEnvironment
 
     val reporterEnvironment = ReporterEnvironment(
         processConfiguration,

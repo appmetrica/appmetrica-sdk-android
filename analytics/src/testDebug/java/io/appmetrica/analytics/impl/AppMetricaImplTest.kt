@@ -37,6 +37,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.clearInvocations
+import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.eq
@@ -247,6 +248,27 @@ internal class AppMetricaImplTest : CommonTest() {
     fun `activate anonymously - mergeWithAnonymousConfig is called with anonymous config`() {
         impl.activateAnonymously(appMetricaLibraryAdapterConfig)
         verify(defaultOneShotMetricaConfig).mergeWithAnonymousConfig(anonymousConfig)
+    }
+
+    @Test
+    fun `anonymous reporter creation uses environment from the current process`() {
+        val savedConfig = AppMetricaConfig.newConfigBuilder(apiKey)
+            .withErrorEnvironmentValue("saved", "old")
+            .build()
+        whenever(defaultOneShotMetricaConfig.mergeWithAnonymousConfig(anonymousConfig))
+            .thenReturn(savedConfig)
+        val environment = clientServiceLocatorRule.instance.errorEnvironment
+        environment.put("current", "new")
+        var environmentAtReporterCreation: String? = null
+        doAnswer {
+            environmentAtReporterCreation = environment.toJsonString()
+            anonymousMainReporter
+        }.whenever(reporterFactory)
+            .buildOrUpdateAnonymousMainReporter(savedConfig, publicOrAnonymousLogger, configExtension)
+
+        impl.activateAnonymously(appMetricaLibraryAdapterConfig)
+
+        assertThat(environmentAtReporterCreation).isEqualTo("""{"current":"new"}""")
     }
 
     @Test
@@ -1076,28 +1098,28 @@ internal class AppMetricaImplTest : CommonTest() {
     fun `putErrorEnvironmentValue after activate`() {
         impl.activate(config)
         impl.putErrorEnvironmentValue("key", "value")
-        verify(reporterFromConsumerProvider).putErrorEnvironmentValue("key", "value")
+        verify(reporterFromConsumerProvider).syncNativeErrorEnvironment()
     }
 
     @Test
     fun `putErrorEnvironmentValue after activate anonymously`() {
         impl.activateAnonymously(appMetricaLibraryAdapterConfig)
         impl.putErrorEnvironmentValue("key", "value")
-        verify(reporterFromConsumerProvider).putErrorEnvironmentValue("key", "value")
+        verify(reporterFromConsumerProvider).syncNativeErrorEnvironment()
     }
 
     @Test
     fun `clearErrorEnvironment after activate`() {
         impl.activate(config)
         impl.clearErrorEnvironment()
-        verify(reporterFromConsumerProvider).clearErrorEnvironment()
+        verify(reporterFromConsumerProvider).syncNativeErrorEnvironment()
     }
 
     @Test
     fun `clearErrorEnvironment after activate anonymously`() {
         impl.activateAnonymously(appMetricaLibraryAdapterConfig)
         impl.clearErrorEnvironment()
-        verify(reporterFromConsumerProvider).clearErrorEnvironment()
+        verify(reporterFromConsumerProvider).syncNativeErrorEnvironment()
     }
 
     @Test

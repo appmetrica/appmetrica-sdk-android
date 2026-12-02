@@ -39,7 +39,12 @@ internal class AppMetricaCore(
         config: AppMetricaConfig?,
         reporterFactoryProvider: IReporterFactoryProvider
     ) {
-        DebugLogger.info(tag, "activate with config: ${config?.toJson()?.toString()}")
+        DebugLogger.info(tag, "Activate core, anonymous: ${config == null}")
+        val errorEnvironment = config?.errorEnvironment
+        if (!errorEnvironment.isNullOrEmpty()) {
+            ClientServiceLocator.getInstance().errorEnvironment.applyConfig(errorEnvironment)
+            DebugLogger.info(tag, "Applied error environment from activation config")
+        }
         if (!AppMetricaFacade.isFullyInitialized()) {
             if (config != null) {
                 jvmCrashClientController.applyActivationConfig(

@@ -341,24 +341,17 @@ public class MainReporterTest extends BaseReporterTest {
     }
 
     @Test
-    public void testActivationAddErrorEnvironmentFromConfig() {
-        MainReporter mainReporter = spy(mMainReporter);
+    public void activationPublishesCurrentErrorEnvironmentToNativeClient() {
+        String errorEnv = "{\"memory\":\"2mb\"}";
+        when(mReporterEnvironment.getErrorEnvironment()).thenReturn(errorEnv);
         AppMetricaConfig config = AppMetricaConfig.newConfigBuilder(apiKey)
             .withErrorEnvironmentValue("memory", "2mb")
-            .withErrorEnvironmentValue("money", "-100")
             .build();
 
-        ArgumentCaptor<Map> argMap = ArgumentCaptor.forClass(Map.class);
+        mMainReporter.updateConfig(config, configExtension);
 
-        mainReporter.updateConfig(config, configExtension);
-
-        verify(mainReporter, atLeast(1)).putAllToErrorEnvironment(argMap.capture());
-        Map map = argMap.getValue();
-        assertThat(map.size()).isEqualTo(2);
-        assertThat(map.containsKey("memory")).isTrue();
-        assertThat(map.containsKey("money")).isTrue();
-        assertThat(map.containsValue("2mb")).isTrue();
-        assertThat(map.containsValue("-100")).isTrue();
+        verify(nativeCrashClient).updateErrorEnvironment(errorEnv);
+        verify(mReporterEnvironment, never()).putErrorEnvironmentValue(any(), any());
     }
 
     @Test

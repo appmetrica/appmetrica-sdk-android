@@ -26,7 +26,6 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.doReturn
-import org.mockito.kotlin.eq
 import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -86,8 +85,7 @@ internal class ReporterFactoryTest : CommonTest() {
 
     @get:Rule
     val crashReporterMockedConstructionRule = constructionRule<CrashReporter> {
-        on { forConfig(any(), eq(false)) } doReturn firstCrashReporter
-        on { forConfig(any(), eq(true)) } doReturn updatedCrashReporter
+        on { forConfig(any()) }.thenReturn(firstCrashReporter, updatedCrashReporter)
     }
     private val crashReporter: CrashReporter by crashReporterMockedConstructionRule
 
@@ -590,8 +588,8 @@ internal class ReporterFactoryTest : CommonTest() {
         assertThat(crashReporterFieldsProviderMockedConstructionRule.argumentInterceptor.flatArguments())
             .containsExactly(processConfiguration, errorEnvironment, reportsHandler)
 
-        verify(crashReporter).forConfig(firstConfig, false)
-        verify(crashReporter).forConfig(secondConfig, true)
+        verify(crashReporter).forConfig(firstConfig)
+        verify(crashReporter).forConfig(secondConfig)
     }
 
     @Test

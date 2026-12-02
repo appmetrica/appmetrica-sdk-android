@@ -62,6 +62,10 @@ public class ClientServiceLocatorTest extends CommonTest {
     private AppMetricaCoreComponentsProvider coreComponentsProvider;
 
     @Rule
+    public MockedConstructionRule<ErrorEnvironment> errorEnvironmentMockedConstructionRule =
+        new MockedConstructionRule<>(ErrorEnvironment.class);
+
+    @Rule
     public MockedConstructionRule<ScreenInfoRetriever> screenInfoRetrieverRule =
         new MockedConstructionRule<>(ScreenInfoRetriever.class);
 
@@ -242,6 +246,11 @@ public class ClientServiceLocatorTest extends CommonTest {
             .checkField("activityAppearedListener", "getActivityAppearedListener", activityAppearedListener)
             .checkField("crashProcessorFactory", "getCrashProcessorFactory", crashProcessorFactory)
             .checkField("appMetricaCoreComponentsProvider", "getAppMetricaCoreComponentsProvider", coreComponentsProvider)
+            .checkField(
+                "errorEnvironment",
+                "getErrorEnvironment",
+                errorEnvironmentMockedConstructionRule.getConstructionMock().constructed().get(0)
+            )
             .checkAll();
     }
 

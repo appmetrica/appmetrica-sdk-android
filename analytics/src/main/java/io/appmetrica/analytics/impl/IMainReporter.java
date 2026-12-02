@@ -15,6 +15,8 @@ public interface IMainReporter extends IBaseReporter, MetricaConfigurator {
     void reportAutoAppOpen(@Nullable String deeplink);
 
     void enableAnrMonitoring();
+
+    void syncNativeErrorEnvironment();
     
     void onEnableAutoTrackingAttemptOccurred(@NonNull ActivityLifecycleManager.WatchingStatus status);
 

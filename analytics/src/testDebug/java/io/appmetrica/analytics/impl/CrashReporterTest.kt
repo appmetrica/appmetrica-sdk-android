@@ -23,8 +23,10 @@ import java.util.UUID
 
 internal class CrashReporterTest : CommonTest() {
 
-    private val apiKey = UUID.randomUUID().toString()
-    private val oneMoreApiKey = UUID.randomUUID().toString()
+    private val config = AppMetricaConfig.newConfigBuilder(UUID.randomUUID().toString())
+        .withErrorEnvironmentValue("screen", "startup")
+        .build()
+
     private val reporterEnvironment: ReporterEnvironment = mock()
     private val cashReporterContext: CrashReporterContext = mock()
     private val reportsHandler: ReportsHandler = mock()
@@ -47,16 +49,6 @@ internal class CrashReporterTest : CommonTest() {
         null
     )
 
-    private val firstEnvironmentKey = "Environment key #1"
-    private val firstEnvironmentValue = "Environment value #1"
-    private val secondEnvironmentKey = "Environment key #2"
-    private val secondEnvironmentValue = "Environment value #2"
-
-    private val config = AppMetricaConfig.newConfigBuilder(UUID.randomUUID().toString())
-        .withErrorEnvironmentValue(firstEnvironmentKey, firstEnvironmentValue)
-        .withErrorEnvironmentValue(secondEnvironmentKey, secondEnvironmentValue)
-        .build()
-
     @get:Rule
     val clientServiceLocatorRule = ClientServiceLocatorRule()
 
@@ -64,8 +56,6 @@ internal class CrashReporterTest : CommonTest() {
 
     @get:Rule
     val loggerStorageMockedStaticRule = staticRule<LoggerStorage> {
-        on { LoggerStorage.getOrCreatePublicLogger(apiKey) } doReturn logger
-        on { LoggerStorage.getOrCreatePublicLogger(oneMoreApiKey) } doReturn logger
         on { LoggerStorage.getMainPublicOrAnonymousLogger() } doReturn logger
     }
 
@@ -86,28 +76,15 @@ internal class CrashReporterTest : CommonTest() {
 
     @Test
     fun reportUnhandledException() {
-        crashReporter.forConfig(config, false).reportUnhandledException(unhandledException)
+        crashReporter.forConfig(config).reportUnhandledException(unhandledException)
         verify(crashReporterFieldsProvider).createReporterEnvironment(config)
         verify(reportsHandler).reportCrash(unhandledException, reporterEnvironment)
         verify(logger).info("Unhandled exception received: $unhandledException")
     }
 
     @Test
-    fun `binds new error environment values when updating the configuration`() {
-        crashReporter.forConfig(config, true)
-        verify(reporterEnvironment).putErrorEnvironmentValue(firstEnvironmentKey, firstEnvironmentValue)
-        verify(reporterEnvironment).putErrorEnvironmentValue(secondEnvironmentKey, secondEnvironmentValue)
-    }
-
-    @Test
-    fun `leaves shared error environment untouched when the new configuration has no values`() {
-        crashReporter.forConfig(AppMetricaConfig.newConfigBuilder(oneMoreApiKey).build(), true)
-        verifyNoInteractions(reporterEnvironment)
-    }
-
-    @Test
-    fun `leaves shared error environment untouched when binding the initial configuration`() {
-        crashReporter.forConfig(config, false)
+    fun `binding configuration with environment values leaves shared environment untouched`() {
+        crashReporter.forConfig(config)
         verifyNoInteractions(reporterEnvironment)
     }
 }

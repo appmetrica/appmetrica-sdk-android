@@ -120,7 +120,9 @@ public class MainReporter extends BaseReporter implements IMainReporter {
         }
 
         putAllToAppEnvironment(config.appEnvironment);
-        putAllToErrorEnvironment(config.errorEnvironment);
+        if (config.errorEnvironment != null && config.errorEnvironment.isEmpty() == false) {
+            syncNativeErrorEnvironment();
+        }
 
         enableNativeCrashHandling(config.nativeCrashReporting);
         mainReporterAnrController.updateConfig(config);
@@ -211,14 +213,17 @@ public class MainReporter extends BaseReporter implements IMainReporter {
     @Override
     public void putErrorEnvironmentValue(String key, String value) {
         super.putErrorEnvironmentValue(key, value);
-        mainReporterComponents.getNativeCrashClient().updateErrorEnvironment(
-            mReporterEnvironment.getErrorEnvironment()
-        );
+        syncNativeErrorEnvironment();
     }
 
     @Override
     public void clearErrorEnvironment() {
         super.clearErrorEnvironment();
+        syncNativeErrorEnvironment();
+    }
+
+    @Override
+    public void syncNativeErrorEnvironment() {
         mainReporterComponents.getNativeCrashClient().updateErrorEnvironment(
             mReporterEnvironment.getErrorEnvironment()
         );

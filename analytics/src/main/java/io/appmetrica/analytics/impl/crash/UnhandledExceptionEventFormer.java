@@ -27,15 +27,15 @@ public class UnhandledExceptionEventFormer {
 
     public ReportToSend formEvent(@NonNull UnhandledException unhandledException,
                                   @NonNull ReporterEnvironment reporterEnvironment) {
-        DebugLogger.INSTANCE.info(
-            TAG,
-            "Forming unhandled exception event with environment: %s",
-            reporterEnvironment.getErrorEnvironment()
-        );
         final CoreClientEvent reportData = CoreClientEvent.unhandledExceptionReportEntry(
                 UnhandledException.getErrorName(unhandledException),
                 mJvmCrashConverter.fromModel(unhandledException),
                 reporterEnvironment
+        );
+        DebugLogger.INSTANCE.info(
+            TAG,
+            "Formed unhandled exception event with environment: %s",
+            reportData.getEventEnvironment()
         );
         return ReportToSend.newBuilder(reportData, reporterEnvironment)
             .asCrash(true)
