@@ -42,6 +42,14 @@ public class ClientServiceLocator {
         return sHolder;
     }
 
+    // Nested initialization follows the order StartupParams -> UUID -> client storage.
+    private final Object startupParamsLock = new Object();
+    private final Object uuidProviderLock = new Object();
+    private final Object clientStorageLock = new Object();
+
+    private final Object lightweightComponentsLock = new Object();
+    private final Object screenInfoLock = new Object();
+
     @NonNull
     private final CurrentProcessDetector currentProcessDetector;
     @NonNull
@@ -65,7 +73,7 @@ public class ClientServiceLocator {
     @NonNull
     private final TechnicalCrashProcessorFactory crashProcessorFactory;
     @Nullable
-    private MultiProcessSafeUuidProvider multiProcessSafeUuidProvider;
+    private volatile MultiProcessSafeUuidProvider multiProcessSafeUuidProvider;
     @NonNull
     private final AppMetricaCoreComponentsProvider appMetricaCoreComponentsProvider;
     @Nullable
@@ -87,8 +95,8 @@ public class ClientServiceLocator {
     private final FirstLaunchDetector firstLaunchDetector = new FirstLaunchDetector();
     @NonNull
     private final ClientConfigSerializer clientConfigSerializer = new ClientConfigSerializer();
-    @Nullable
-    private volatile AnonymousClientActivator anonymousClientActivator;
+    @NonNull
+    private final AnonymousClientActivator anonymousClientActivator;
     @Nullable
     private volatile ExtraMetaInfoRetriever extraMetaInfoRetriever;
     @NonNull
@@ -161,6 +169,11 @@ public class ClientServiceLocator {
         this.contextAppearedListener = contextAppearedListener;
         this.crashProcessorFactory = crashProcessorFactory;
         this.appMetricaCoreComponentsProvider = appMetricaCoreComponentsProvider;
+        this.anonymousClientActivator = new AnonymousClientActivator(
+            appMetricaFacadeProvider,
+            sessionsTrackingManager,
+            clientExecutorProvider
+        );
     }
 
     @NonNull
@@ -214,12 +227,15 @@ public class ClientServiceLocator {
     }
 
     @NonNull
-    public synchronized ScreenInfoRetriever getScreenInfoRetriever() {
-        if (screenInfoRetriever == null) {
-            screenInfoRetriever = new ScreenInfoRetriever();
-            activityAppearedListener.registerListener(this.screenInfoRetriever);
+    public ScreenInfoRetriever getScreenInfoRetriever() {
+        synchronized (screenInfoLock) {
+            if (screenInfoRetriever == null) {
+                ScreenInfoRetriever retriever = new ScreenInfoRetriever();
+                activityAppearedListener.registerListener(retriever);
+                screenInfoRetriever = retriever;
+            }
+            return screenInfoRetriever;
         }
-        return screenInfoRetriever;
     }
 
     @Nullable
@@ -239,15 +255,21 @@ public class ClientServiceLocator {
     }
 
     @NonNull
-    public synchronized MultiProcessSafeUuidProvider getMultiProcessSafeUuidProvider(@NonNull Context context) {
-        if (multiProcessSafeUuidProvider == null) {
-            multiProcessSafeUuidProvider =
-                new MultiProcessSafeUuidProvider(
-                    context,
-                    new UuidFromClientPreferencesImporter(getPreferencesClientDbStorage(context))
-                );
+    public MultiProcessSafeUuidProvider getMultiProcessSafeUuidProvider(@NonNull Context context) {
+        MultiProcessSafeUuidProvider local = multiProcessSafeUuidProvider;
+        if (local == null) {
+            synchronized (uuidProviderLock) {
+                local = multiProcessSafeUuidProvider;
+                if (local == null) {
+                    local = new MultiProcessSafeUuidProvider(
+                        context,
+                        new UuidFromClientPreferencesImporter(getPreferencesClientDbStorage(context))
+                    );
+                    multiProcessSafeUuidProvider = local;
+                }
+            }
         }
-        return multiProcessSafeUuidProvider;
+        return local;
     }
 
     @NonNull
@@ -264,7 +286,7 @@ public class ClientServiceLocator {
     public ClientModulesController getModulesController() {
         ClientModulesController local = modulesController;
         if (local == null) {
-            synchronized (this) {
+            synchronized (lightweightComponentsLock) {
                 local = modulesController;
                 if (local == null) {
                     local = new ClientModulesController();
@@ -279,7 +301,7 @@ public class ClientServiceLocator {
     public PreferencesClientDbStorage getPreferencesClientDbStorage(@NonNull Context context) {
         PreferencesClientDbStorage local = preferencesClientDbStorage;
         if (local == null) {
-            synchronized (this) {
+            synchronized (clientStorageLock) {
                 local = preferencesClientDbStorage;
                 if (local == null) {
                     ClientStorageFactory factory = getStorageFactory(context);
@@ -301,7 +323,7 @@ public class ClientServiceLocator {
     public StartupParams getStartupParams(@NonNull Context context) {
         StartupParams local = startupParams;
         if (local == null) {
-            synchronized (this) {
+            synchronized (startupParamsLock) {
                 local = startupParams;
                 if (local == null) {
                     local = new StartupParams(
@@ -323,7 +345,7 @@ public class ClientServiceLocator {
     private ClientStorageFactory getStorageFactory(@NonNull Context context) {
         ClientStorageFactory local = storageFactory;
         if (local == null) {
-            synchronized (this) {
+            synchronized (clientStorageLock) {
                 local = storageFactory;
                 if (local == null) {
                     OuterStoragePathProvider outerStoragePathProvider = new OuterStoragePathProvider();
@@ -339,7 +361,7 @@ public class ClientServiceLocator {
     private PreferencesClientDbStorage getPreferencesClientDbStorageForMigration(@NonNull Context context) {
         PreferencesClientDbStorage local = preferencesClientDbStorageForMigration;
         if (local == null) {
-            synchronized (this) {
+            synchronized (clientStorageLock) {
                 local = preferencesClientDbStorageForMigration;
                 if (local == null) {
                     ClientStorageFactory factory = getStorageFactory(context);
@@ -374,28 +396,14 @@ public class ClientServiceLocator {
 
     @NonNull
     public AnonymousClientActivator getAnonymousClientActivator() {
-        AnonymousClientActivator local = anonymousClientActivator;
-        if (local == null) {
-            synchronized (this) {
-                local = anonymousClientActivator;
-                if (local == null) {
-                    local = new AnonymousClientActivator(
-                        appMetricaFacadeProvider,
-                        sessionsTrackingManager,
-                        clientExecutorProvider
-                    );
-                    anonymousClientActivator = local;
-                }
-            }
-        }
-        return local;
+        return anonymousClientActivator;
     }
 
     @NonNull
     public ExtraMetaInfoRetriever getExtraMetaInfoRetriever(@NonNull Context context) {
         ExtraMetaInfoRetriever local = extraMetaInfoRetriever;
         if (local == null) {
-            synchronized (this) {
+            synchronized (lightweightComponentsLock) {
                 local = extraMetaInfoRetriever;
                 if (local == null) {
                     local = new ExtraMetaInfoRetriever(context);

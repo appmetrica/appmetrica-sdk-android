@@ -1,6 +1,7 @@
 package io.appmetrica.analytics.impl.proxy.synchronous
 
 import android.content.Context
+import io.appmetrica.analytics.AppMetricaLibraryAdapterConfig
 import io.appmetrica.analytics.impl.ClientServiceLocator
 import io.appmetrica.analytics.testutils.ClientServiceLocatorRule
 import io.appmetrica.gradle.testutils.CommonTest
@@ -30,6 +31,19 @@ internal class LibraryAdapterSynchronousStageExecutorTest : CommonTest() {
         ) {
             verify(ClientServiceLocator.getInstance().contextAppearedListener).onProbablyAppeared(context)
             verify(ClientServiceLocator.getInstance().anonymousClientActivator).activate(context)
+        }
+    }
+
+    @Test
+    fun `activate with configuration passes it to the activator`() {
+        val config: AppMetricaLibraryAdapterConfig = mock()
+        val locator = ClientServiceLocator.getInstance()
+
+        synchronousStageExecutor.activate(context, config)
+
+        inOrder(locator.contextAppearedListener, locator.anonymousClientActivator) {
+            verify(locator.contextAppearedListener).onProbablyAppeared(context)
+            verify(locator.anonymousClientActivator).activate(context, config)
         }
     }
 

@@ -12,6 +12,7 @@ import io.appmetrica.analytics.impl.modules.client.ClientModulesController;
 import io.appmetrica.analytics.impl.proxy.AppMetricaFacadeProvider;
 import io.appmetrica.analytics.impl.reporter.ReporterLifecycleListener;
 import io.appmetrica.analytics.impl.servicecomponents.OuterStoragePathProvider;
+import io.appmetrica.analytics.impl.startup.StartupParams;
 import io.appmetrica.analytics.impl.startup.uuid.MultiProcessSafeUuidProvider;
 import io.appmetrica.analytics.impl.startup.uuid.UuidFromClientPreferencesImporter;
 import io.appmetrica.analytics.impl.utils.AppMetricaServiceProcessDetector;
@@ -22,19 +23,39 @@ import io.appmetrica.gradle.testutils.CommonTest;
 import io.appmetrica.gradle.testutils.assertions.Assertions;
 import io.appmetrica.gradle.testutils.rules.MockedConstructionRule;
 import java.io.File;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.mockito.Mock;
 import org.mockito.MockedConstruction;
 import org.mockito.MockitoAnnotations;
+import org.mockito.stubbing.Answer;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 public class ClientServiceLocatorTest extends CommonTest {
+
+    private static final long TIMEOUT_SECONDS = 5L;
+
+    private final ExecutorService executor = Executors.newFixedThreadPool(2);
+    private Answer<Void> migrationAnswer = invocation -> null;
+    private Callable<Void> onUuidProviderConstruction = () -> null;
 
     @Mock
     private Context context = mock(Context.class);
@@ -71,7 +92,10 @@ public class ClientServiceLocatorTest extends CommonTest {
 
     @Rule
     public MockedConstructionRule<MultiProcessSafeUuidProvider> multiProcessSafeUuidProviderMockedConstructionRule =
-        new MockedConstructionRule<>(MultiProcessSafeUuidProvider.class);
+        new MockedConstructionRule<>(
+            MultiProcessSafeUuidProvider.class,
+            (mock, construction) -> onUuidProviderConstruction.call()
+        );
 
     @Rule
     public MockedConstructionRule<UuidFromClientPreferencesImporter>
@@ -139,7 +163,10 @@ public class ClientServiceLocatorTest extends CommonTest {
 
     @Rule
     public MockedConstructionRule<ClientMigrationManager> clientMigrationManagerMockedConstructionRule =
-        new MockedConstructionRule<>(ClientMigrationManager.class);
+        new MockedConstructionRule<>(
+            ClientMigrationManager.class,
+            (mock, construction) -> doAnswer(migrationAnswer).when(mock).checkMigration(context)
+        );
 
     @Mock
     private IKeyValueTableDbHelper keyValueTableDbHelper;
@@ -163,6 +190,11 @@ public class ClientServiceLocatorTest extends CommonTest {
             crashProcessorFactory,
             coreComponentsProvider
         );
+    }
+
+    @After
+    public void stopExecutor() {
+        executor.shutdownNow();
     }
 
     @Test
@@ -212,6 +244,34 @@ public class ClientServiceLocatorTest extends CommonTest {
     }
 
     @Test
+    public void concurrentScreenInfoLookupWaitsForListenerRegistration() throws Exception {
+        CountDownLatch registrationStarted = new CountDownLatch(1);
+        CountDownLatch releaseRegistration = new CountDownLatch(1);
+        doAnswer(invocation -> {
+            registrationStarted.countDown();
+            assertThat(releaseRegistration.await(TIMEOUT_SECONDS, TimeUnit.SECONDS)).isTrue();
+            return null;
+        }).when(activityAppearedListener).registerListener(any());
+
+        Future<ScreenInfoRetriever> first = executor.submit(mClientServiceLocator::getScreenInfoRetriever);
+        Future<ScreenInfoRetriever> second;
+        try {
+            assertThat(registrationStarted.await(TIMEOUT_SECONDS, TimeUnit.SECONDS)).isTrue();
+            second = startLookupAndAwaitContention(
+                mClientServiceLocator::getScreenInfoRetriever,
+                "getScreenInfoRetriever"
+            );
+        } finally {
+            releaseRegistration.countDown();
+        }
+
+        assertThat(second.get(TIMEOUT_SECONDS, TimeUnit.SECONDS))
+            .isNotNull()
+            .isSameAs(first.get(TIMEOUT_SECONDS, TimeUnit.SECONDS));
+        verify(activityAppearedListener).registerListener(any());
+    }
+
+    @Test
     public void getCrashProcessorCreatorProvider() {
         assertThat(mClientServiceLocator.getCrashProcessorFactory()).isSameAs(crashProcessorFactory);
     }
@@ -234,7 +294,12 @@ public class ClientServiceLocatorTest extends CommonTest {
                 "appMetricaServiceProcessDetector",
                 "clientConfigSerializer",
                 "storageFactory",
-                "startupParams"
+                "startupParams",
+                "clientStorageLock",
+                "uuidProviderLock",
+                "startupParamsLock",
+                "lightweightComponentsLock",
+                "screenInfoLock"
             )
             .checkField("currentProcessDetector", "getCurrentProcessDetector", mCurrentProcessDetector)
             .checkField("defaultOneShotConfig", "getDefaultOneShotConfig", mDefaultOneShotMetricaConfig)
@@ -250,6 +315,11 @@ public class ClientServiceLocatorTest extends CommonTest {
                 "errorEnvironment",
                 "getErrorEnvironment",
                 errorEnvironmentMockedConstructionRule.getConstructionMock().constructed().get(0)
+            )
+            .checkField(
+                "anonymousClientActivator",
+                "getAnonymousClientActivator",
+                anonymousClientActivatorMockedConstructionRule.getConstructionMock().constructed().get(0)
             )
             .checkAll();
     }
@@ -313,6 +383,131 @@ public class ClientServiceLocatorTest extends CommonTest {
             .hasSize(1);
         verify(clientMigrationManagerMockedConstructionRule.getConstructionMock().constructed().get(0))
             .checkMigration(context);
+    }
+
+    @Test
+    public void lightweightGettersCompleteDuringUuidWarmUpMigration() throws Exception {
+        CountDownLatch storageLookupStarted = new CountDownLatch(1);
+        AtomicReference<Future<PreferencesClientDbStorage>> concurrentStorage = new AtomicReference<>();
+        migrationAnswer = invocation -> {
+            PreferencesClientDbStorage rawStorage =
+                preferencesClientDbStorageMockedConstructionRule.getConstructionMock().constructed().get(0);
+            when(rawStorage.getClientApiLevel(0)).thenReturn(42L);
+
+            concurrentStorage.set(executor.submit(() -> {
+                storageLookupStarted.countDown();
+                return mClientServiceLocator.getPreferencesClientDbStorage(context);
+            }));
+            assertThat(storageLookupStarted.await(TIMEOUT_SECONDS, TimeUnit.SECONDS)).isTrue();
+
+            executor.submit(() -> {
+                assertThat(mClientServiceLocator.getAnonymousClientActivator()).isNotNull();
+                assertThat(mClientServiceLocator.getModulesController()).isNotNull();
+                assertThat(mClientServiceLocator.getExtraMetaInfoRetriever(context)).isNotNull();
+                assertThat(mClientServiceLocator.getClientMigrationApiLevel(context)).isEqualTo(42L);
+                return mClientServiceLocator.getScreenInfoRetriever();
+            }).get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            return null;
+        };
+
+        mClientServiceLocator.getMultiProcessSafeUuidProvider(context);
+
+        assertThat(concurrentStorage.get().get(TIMEOUT_SECONDS, TimeUnit.SECONDS))
+            .isSameAs(mClientServiceLocator.getPreferencesClientDbStorage(context));
+        assertThat(preferencesClientDbStorageMockedConstructionRule.getConstructionMock().constructed()).hasSize(2);
+        assertThat(clientMigrationManagerMockedConstructionRule.getConstructionMock().constructed()).hasSize(1);
+        verify(activityAppearedListener).registerListener(mClientServiceLocator.getScreenInfoRetriever());
+    }
+
+    @Test
+    public void storageGetterCompletesWhileUuidProviderIsBeingCreated() {
+        onUuidProviderConstruction = () -> {
+            PreferencesClientDbStorage storage =
+                preferencesClientDbStorageMockedConstructionRule.getConstructionMock().constructed().get(1);
+            assertThat(executor.submit(() -> mClientServiceLocator.getPreferencesClientDbStorage(context))
+                .get(TIMEOUT_SECONDS, TimeUnit.SECONDS))
+                .isSameAs(storage);
+            return null;
+        };
+
+        mClientServiceLocator.getMultiProcessSafeUuidProvider(context);
+    }
+
+    @Test
+    public void otherGettersCompleteWhileStartupParamsAreBeingCreated() {
+        try (MockedConstruction<StartupParams> construction = mockConstruction(StartupParams.class, (mock, args) -> {
+            executor.submit(() -> {
+                assertThat(mClientServiceLocator.getPreferencesClientDbStorage(context))
+                    .isSameAs(args.arguments().get(0));
+                assertThat(mClientServiceLocator.getMultiProcessSafeUuidProvider(context))
+                    .isSameAs(args.arguments().get(1));
+                assertThat(mClientServiceLocator.getModulesController()).isNotNull();
+                assertThat(mClientServiceLocator.getExtraMetaInfoRetriever(context)).isNotNull();
+                assertThat(mClientServiceLocator.getScreenInfoRetriever()).isNotNull();
+            }).get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        })) {
+            assertThat(mClientServiceLocator.getStartupParams(context))
+                .isSameAs(construction.constructed().get(0));
+        }
+    }
+
+    @Test
+    public void concurrentFirstUuidLookupsReturnSameProvider() throws Exception {
+        Callable<MultiProcessSafeUuidProvider> lookup =
+            () -> mClientServiceLocator.getMultiProcessSafeUuidProvider(context);
+        AtomicReference<Future<MultiProcessSafeUuidProvider>> concurrentLookup = new AtomicReference<>();
+        onUuidProviderConstruction = () -> {
+            concurrentLookup.set(startLookupAndAwaitContention(
+                () -> lookupWithMockedConstruction(MultiProcessSafeUuidProvider.class, lookup),
+                "getMultiProcessSafeUuidProvider"
+            ));
+            return null;
+        };
+
+        MultiProcessSafeUuidProvider first = lookup.call();
+
+        assertThat(concurrentLookup.get().get(TIMEOUT_SECONDS, TimeUnit.SECONDS)).isSameAs(first);
+        assertThat(multiProcessSafeUuidProviderMockedConstructionRule.getConstructionMock().constructed())
+            .containsExactly(first);
+    }
+
+    @Test
+    public void concurrentFirstStartupParamsLookupsReturnSameInstance() throws Exception {
+        Callable<StartupParams> lookup = () -> mClientServiceLocator.getStartupParams(context);
+        AtomicReference<Future<StartupParams>> concurrentLookup = new AtomicReference<>();
+        try (MockedConstruction<StartupParams> construction = mockConstruction(StartupParams.class, (mock, args) -> {
+            concurrentLookup.set(startLookupAndAwaitContention(
+                () -> lookupWithMockedConstruction(StartupParams.class, lookup),
+                "getStartupParams"
+            ));
+        })) {
+            StartupParams first = lookup.call();
+
+            assertThat(concurrentLookup.get().get(TIMEOUT_SECONDS, TimeUnit.SECONDS)).isSameAs(first);
+            assertThat(construction.constructed()).containsExactly(first);
+        }
+    }
+
+    @Test
+    public void storageInitializationCanRetryAfterMigrationThrows() {
+        IllegalStateException failure = new IllegalStateException("migration failed");
+        AtomicBoolean firstAttempt = new AtomicBoolean(true);
+        migrationAnswer = invocation -> {
+            if (firstAttempt.getAndSet(false)) {
+                throw failure;
+            }
+            return null;
+        };
+
+        assertThatThrownBy(() -> mClientServiceLocator.getPreferencesClientDbStorage(context))
+            .isSameAs(failure);
+        assertThat(preferencesClientDbStorageMockedConstructionRule.getConstructionMock().constructed()).hasSize(1);
+
+        assertThat(mClientServiceLocator.getPreferencesClientDbStorage(context))
+            .isSameAs(preferencesClientDbStorageMockedConstructionRule.getConstructionMock().constructed().get(1));
+        assertThat(preferencesClientDbStorageMockedConstructionRule.getConstructionMock().constructed()).hasSize(2);
+        assertThat(clientMigrationManagerMockedConstructionRule.getConstructionMock().constructed()).hasSize(2);
+        assertThat(clientStorageFactoryMockedConstructionRule.getConstructionMock().constructed()).hasSize(1);
     }
 
     @Test
@@ -390,5 +585,41 @@ public class ClientServiceLocatorTest extends CommonTest {
         final ServiceDescriptionProvider serviceDescriptionProvider = mock();
         mClientServiceLocator.overrideServiceDescriptionProvider(serviceDescriptionProvider);
         assertThat(mClientServiceLocator.getServiceDescriptionProvider()).isSameAs(serviceDescriptionProvider);
+    }
+
+    private <T> Future<T> startLookupAndAwaitContention(Callable<T> lookup, String getterName)
+        throws InterruptedException {
+        CountDownLatch lookupStarted = new CountDownLatch(1);
+        AtomicReference<Thread> lookupThread = new AtomicReference<>();
+        Future<T> result = executor.submit(() -> {
+            lookupThread.set(Thread.currentThread());
+            lookupStarted.countDown();
+            return lookup.call();
+        });
+        assertThat(lookupStarted.await(TIMEOUT_SECONDS, TimeUnit.SECONDS)).isTrue();
+
+        Thread contender = lookupThread.get();
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(TIMEOUT_SECONDS);
+        while (!result.isDone() && deadline - System.nanoTime() > 0) {
+            if (contender.getState() == Thread.State.BLOCKED) {
+                StackTraceElement[] frames = contender.getStackTrace();
+                if (frames.length > 0
+                    && frames[0].getClassName().equals(ClientServiceLocator.class.getName())
+                    && frames[0].getMethodName().equals(getterName)
+                    && contender.getState() == Thread.State.BLOCKED) {
+                    return result;
+                }
+            }
+            Thread.yield();
+        }
+        throw new AssertionError(getterName + " did not wait for the first lookup");
+    }
+
+    private static <T> T lookupWithMockedConstruction(Class<T> componentClass, Callable<T> lookup) throws Exception {
+        try (MockedConstruction<T> construction = mockConstruction(componentClass)) {
+            T component = lookup.call();
+            assertThat(construction.constructed()).isEmpty();
+            return component;
+        }
     }
 }
