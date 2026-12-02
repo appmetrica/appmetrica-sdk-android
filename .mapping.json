@@ -439,7 +439,6 @@
   "analytics/src/main/java/io/appmetrica/analytics/impl/MainReporter.java":"mobile/metrika/android/appmetrica/appmetrica-sdk/analytics/src/main/java/io/appmetrica/analytics/impl/MainReporter.java",
   "analytics/src/main/java/io/appmetrica/analytics/impl/MainReporterApiConsumerProvider.java":"mobile/metrika/android/appmetrica/appmetrica-sdk/analytics/src/main/java/io/appmetrica/analytics/impl/MainReporterApiConsumerProvider.java",
   "analytics/src/main/java/io/appmetrica/analytics/impl/MainReporterComponents.kt":"mobile/metrika/android/appmetrica/appmetrica-sdk/analytics/src/main/java/io/appmetrica/analytics/impl/MainReporterComponents.kt",
-  "analytics/src/main/java/io/appmetrica/analytics/impl/MainReporterInitializer.kt":"mobile/metrika/android/appmetrica/appmetrica-sdk/analytics/src/main/java/io/appmetrica/analytics/impl/MainReporterInitializer.kt",
   "analytics/src/main/java/io/appmetrica/analytics/impl/ManualReporter.java":"mobile/metrika/android/appmetrica/appmetrica-sdk/analytics/src/main/java/io/appmetrica/analytics/impl/ManualReporter.java",
   "analytics/src/main/java/io/appmetrica/analytics/impl/MetricaConfigurator.java":"mobile/metrika/android/appmetrica/appmetrica-sdk/analytics/src/main/java/io/appmetrica/analytics/impl/MetricaConfigurator.java",
   "analytics/src/main/java/io/appmetrica/analytics/impl/MigrationManager.java":"mobile/metrika/android/appmetrica/appmetrica-sdk/analytics/src/main/java/io/appmetrica/analytics/impl/MigrationManager.java",

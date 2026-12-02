@@ -91,22 +91,14 @@ internal class AppMetricaImpl @WorkerThread internal constructor(
             "activate: config = $config; config extension = ${defaultOneShotMetricaConfig.configExtension()}"
         )
         val logger = LoggerStorage.getOrCreateMainPublicLogger(config.apiKey)
-        val mainReporterInitializer = object : MainReporterInitializer {
-            override fun initialize(): MainReporter {
-                return reporterFactory.buildOrUpdateMainReporter(
-                    config,
-                    logger,
-                    defaultOneShotMetricaConfig.configExtension()
-                )
-            }
-        }
         val activatedNow = mainReporterApiConsumerProvider == null
-        val reporter = activateCommonComponentsIfNotYet(
-            logger,
-            config,
-            mainReporterInitializer,
-            true
-        )
+        val reporter = activateCommonComponentsIfNotYet(logger, config, activateNonAnonymous = true) {
+            reporterFactory.buildOrUpdateMainReporter(
+                config,
+                logger,
+                defaultOneShotMetricaConfig.configExtension()
+            )
+        }
         var configUpdated = false
         if (!activatedNow && !clientConfigInstalled) {
             updateConfig(logger, config, true)
@@ -153,26 +145,18 @@ internal class AppMetricaImpl @WorkerThread internal constructor(
             anonymousConfigProvider.getConfig(libraryAdapterConfig)
         )
         val publicLogger = LoggerStorage.getMainPublicOrAnonymousLogger()
-        val mainReporterInitializer = object : MainReporterInitializer {
-            override fun initialize(): MainReporter {
-                DebugLogger.info(tag, "Initialize anonymous main reporter or update config")
-                return reporterFactory.buildOrUpdateAnonymousMainReporter(
-                    config,
-                    publicLogger,
-                    defaultOneShotMetricaConfig.configExtension()
-                )
-            }
-        }
         val activatedNow = mainReporterApiConsumerProvider == null
         if (libraryAdapterConfig.customHosts != null) {
             startupHelper.updateLibraryAdapterCustomHosts(libraryAdapterConfig.customHosts)
         }
-        activateCommonComponentsIfNotYet(
-            publicLogger,
-            config,
-            mainReporterInitializer,
-            false
-        )
+        activateCommonComponentsIfNotYet(publicLogger, config, activateNonAnonymous = false) {
+            DebugLogger.info(tag, "Initialize anonymous main reporter or update config")
+            reporterFactory.buildOrUpdateAnonymousMainReporter(
+                config,
+                publicLogger,
+                defaultOneShotMetricaConfig.configExtension()
+            )
+        }
         if (activatedNow || libraryAdapterConfig.customHosts != null) {
             DebugLogger.info(
                 tag,
@@ -249,11 +233,11 @@ internal class AppMetricaImpl @WorkerThread internal constructor(
     }
 
     @WorkerThread
-    private fun activateCommonComponentsIfNotYet(
+    private inline fun activateCommonComponentsIfNotYet(
         publicLogger: PublicLogger,
         config: AppMetricaConfig,
-        mainReporterInitializer: MainReporterInitializer,
-        activateNonAnonymous: Boolean
+        activateNonAnonymous: Boolean,
+        initializeMainReporter: () -> MainReporter
     ): MainReporter {
         return if (null == mainReporterApiConsumerProvider) {
             DebugLogger.info(
@@ -262,9 +246,9 @@ internal class AppMetricaImpl @WorkerThread internal constructor(
             )
             updateConfig(publicLogger, config, activateNonAnonymous)
             referrerHelper.maybeRequestReferrer()
-            initMainReporterConsumerProvider(mainReporterInitializer)
+            initMainReporterConsumerProvider(initializeMainReporter)
         } else {
-            val reporter = mainReporterInitializer.initialize()
+            val reporter = initializeMainReporter()
             DebugLogger.info(
                 tag,
                 "Common components has already been activated"
@@ -320,10 +304,10 @@ internal class AppMetricaImpl @WorkerThread internal constructor(
     }
 
     @WorkerThread
-    private fun initMainReporterConsumerProvider(
-        creator: MainReporterInitializer
+    private inline fun initMainReporterConsumerProvider(
+        initializeMainReporter: () -> MainReporter
     ): MainReporter {
-        val reporter = creator.initialize()
+        val reporter = initializeMainReporter()
         mainReporterApiConsumerProvider = MainReporterApiConsumerProvider(reporter)
         core.appOpenWatcher.setReporter(reporter)
         sessionsTrackingManager.setReporter(reporter)
