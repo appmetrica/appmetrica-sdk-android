@@ -16,10 +16,6 @@ import io.appmetrica.analytics.coreutils.internal.ApiKeyUtils.createPartialApiKe
 import io.appmetrica.analytics.coreutils.internal.WrapUtils
 import io.appmetrica.analytics.coreutils.internal.logger.LoggerStorage
 import io.appmetrica.analytics.impl.db.preferences.PreferencesClientDbStorage
-import io.appmetrica.analytics.impl.modules.ModulesSeeker
-import io.appmetrica.analytics.impl.modules.client.context.ClientContextImpl
-import io.appmetrica.analytics.impl.modules.plugin.KnownPluginModuleDescriptors
-import io.appmetrica.analytics.impl.modules.plugin.PluginModuleStatusDetector
 import io.appmetrica.analytics.impl.referrer.client.ReferrerHelper
 import io.appmetrica.analytics.impl.startup.StartupHelper
 import io.appmetrica.analytics.impl.utils.BooleanUtils
@@ -45,19 +41,14 @@ internal class AppMetricaImpl @WorkerThread internal constructor(
 
     @Volatile
     private var mainReporterApiConsumerProvider: MainReporterApiConsumerProvider? = null
-    private val modulesSeeker = ModulesSeeker()
     private val anonymousConfigProvider: AppMetricaConfigForAnonymousActivationProvider
     private var clientConfigInstalled = false
 
     init {
-        val status = modulesSeeker.discoverClientModules()
         val clientServiceLocator = ClientServiceLocator.getInstance()
-        clientServiceLocator.modulesController.initClientSide(ClientContextImpl(context))
         val fieldsProvider = AppMetricaImplFieldsProvider()
-        if (clientServiceLocator.currentProcessDetector.isMainProcess()) {
-            val pluginStatus = PluginModuleStatusDetector(KnownPluginModuleDescriptors.ALL).detect()
-            fieldsProvider.createModuleStatusReporter(context).reportModulesStatus(status + pluginStatus)
-        }
+        fieldsProvider.createClientModulesInitializer(clientServiceLocator).initialize(context)
+
         clientProcessComponents = fieldsProvider.createClientProcessComponents(context, core, this)
         val reportsHandler = clientProcessComponents.reportsHandler
         defaultOneShotMetricaConfig = clientServiceLocator.defaultOneShotConfig

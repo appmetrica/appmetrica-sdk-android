@@ -6,6 +6,8 @@ import io.appmetrica.analytics.coreapi.internal.executors.ICommonExecutor
 import io.appmetrica.analytics.impl.client.ProcessConfiguration
 import io.appmetrica.analytics.impl.db.preferences.PreferencesClientDbStorage
 import io.appmetrica.analytics.impl.modules.ModuleStatusReporter
+import io.appmetrica.analytics.impl.modules.ModulesSeeker
+import io.appmetrica.analytics.impl.modules.client.ClientModulesInitializer
 import io.appmetrica.analytics.impl.referrer.client.ReferrerHelper
 import io.appmetrica.analytics.impl.startup.StartupHelper
 import io.appmetrica.analytics.testutils.ClientServiceLocatorRule
@@ -56,7 +58,26 @@ internal class AppMetricaImplFieldsProviderTest : CommonTest() {
     @get:Rule
     val moduleStatusReporterRule = constructionRule<ModuleStatusReporter>()
 
+    @get:Rule
+    val modulesSeekerRule = constructionRule<ModulesSeeker>()
+
+    @get:Rule
+    val clientModulesInitializerRule = constructionRule<ClientModulesInitializer>()
+
     private val fieldsProvider by setUp { AppMetricaImplFieldsProvider() }
+
+    @Test
+    fun `creates client modules initializer with its dependencies`() {
+        val initializer = fieldsProvider.createClientModulesInitializer(ClientServiceLocator.getInstance())
+
+        assertThat(clientModulesInitializerRule.constructionMock.constructed()).containsExactly(initializer)
+        assertThat(clientModulesInitializerRule.argumentInterceptor.flatArguments()).containsExactly(
+            modulesSeekerRule.constructionMock.constructed().single(),
+            clientServiceLocatorRule.modulesController,
+            clientServiceLocatorRule.currentProcessDetector,
+            fieldsProvider::createModuleStatusReporter
+        )
+    }
 
     @Test
     fun `client process components share the result receiver and process configuration`() {

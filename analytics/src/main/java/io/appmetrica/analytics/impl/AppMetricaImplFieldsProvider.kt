@@ -5,10 +5,20 @@ import android.os.Handler
 import io.appmetrica.analytics.impl.client.ProcessConfiguration
 import io.appmetrica.analytics.impl.db.preferences.PreferencesClientDbStorage
 import io.appmetrica.analytics.impl.modules.ModuleStatusReporter
+import io.appmetrica.analytics.impl.modules.ModulesSeeker
+import io.appmetrica.analytics.impl.modules.client.ClientModulesInitializer
 import io.appmetrica.analytics.impl.referrer.client.ReferrerHelper
 import io.appmetrica.analytics.impl.startup.StartupHelper
 
 internal class AppMetricaImplFieldsProvider {
+    fun createClientModulesInitializer(clientServiceLocator: ClientServiceLocator): ClientModulesInitializer =
+        ClientModulesInitializer(
+            modulesSeeker = ModulesSeeker(),
+            clientSideModuleInitializer = clientServiceLocator.modulesController,
+            currentProcessDetector = clientServiceLocator.currentProcessDetector,
+            moduleStatusReporterProvider = ::createModuleStatusReporter
+        )
+
     fun createClientProcessComponents(
         context: Context,
         core: IAppMetricaCore,

@@ -16,12 +16,7 @@ import io.appmetrica.analytics.coreutils.internal.logger.LoggerStorage
 import io.appmetrica.analytics.impl.client.ProcessConfiguration
 import io.appmetrica.analytics.impl.crash.jvm.client.JvmCrashClientController
 import io.appmetrica.analytics.impl.db.preferences.PreferencesClientDbStorage
-import io.appmetrica.analytics.impl.modules.ModuleStatus
-import io.appmetrica.analytics.impl.modules.ModuleStatusReporter
-import io.appmetrica.analytics.impl.modules.ModulesSeeker
-import io.appmetrica.analytics.impl.modules.client.ClientModulesController
-import io.appmetrica.analytics.impl.modules.client.context.ClientContextImpl
-import io.appmetrica.analytics.impl.modules.plugin.PluginModuleStatusDetector
+import io.appmetrica.analytics.impl.modules.client.ClientModulesInitializer
 import io.appmetrica.analytics.impl.referrer.client.ReferrerHelper
 import io.appmetrica.analytics.impl.startup.StartupHelper
 import io.appmetrica.analytics.logger.appmetrica.internal.PublicLogger
@@ -68,9 +63,6 @@ internal class AppMetricaImplTest : CommonTest() {
     private val clientPreferences: PreferencesClientDbStorage by setUp {
         ClientServiceLocator.getInstance().getPreferencesClientDbStorage(context)
     }
-    private val modulesController: ClientModulesController by setUp {
-        ClientServiceLocator.getInstance().modulesController
-    }
 
     private val configExtension: AppMetricaConfigExtension = mock()
     private val defaultOneShotMetricaConfig: DefaultOneShotMetricaConfig by setUp {
@@ -87,24 +79,6 @@ internal class AppMetricaImplTest : CommonTest() {
                 .thenReturn(ActivityLifecycleManager.WatchingStatus.WATCHING)
         }
     }
-
-    private val modulesStatus = listOf(mock<ModuleStatus>(), mock<ModuleStatus>())
-    private val pluginModulesStatus = listOf(mock<ModuleStatus>(), mock<ModuleStatus>())
-
-    @get:Rule
-    val modulesSeekerConstructionRule = constructionRule<ModulesSeeker> {
-        on { discoverClientModules() } doReturn modulesStatus
-    }
-    private val modulesSeeker: ModulesSeeker by modulesSeekerConstructionRule
-
-    @get:Rule
-    val pluginModuleStatusDetectorConstructionRule = constructionRule<PluginModuleStatusDetector> {
-        on { detect() } doReturn pluginModulesStatus
-    }
-
-    @get:Rule
-    val clientContextImplMockedConstructionRule = constructionRule<ClientContextImpl>()
-    private val clientContextImpl: ClientContextImpl by clientContextImplMockedConstructionRule
 
     private val anonymousConfig: AppMetricaConfig =
         AppMetricaConfig.newConfigBuilder(UUID.randomUUID().toString()).build()
@@ -180,10 +154,11 @@ internal class AppMetricaImplTest : CommonTest() {
         } doReturn anonymousMainReporter
     }
 
-    private val moduleStatusReporter: ModuleStatusReporter = mock()
+    private val clientModulesInitializer: ClientModulesInitializer = mock()
 
     @get:Rule
     val fieldsProviderMockedConstructionRule = constructionRule<AppMetricaImplFieldsProvider> {
+        on { createClientModulesInitializer(ClientServiceLocator.getInstance()) } doReturn clientModulesInitializer
         on {
             createClientProcessComponents(eq(context), eq(appmetricaCore), any())
         } doReturn ClientProcessComponents(processConfiguration, reportsHandler)
@@ -192,31 +167,19 @@ internal class AppMetricaImplTest : CommonTest() {
         on {
             createReporterFactory(context, processConfiguration, reportsHandler, defaultHandler, startupHelper)
         } doReturn reporterFactory
-        on { createModuleStatusReporter(context) } doReturn moduleStatusReporter
     }
     private val fieldsProvider: AppMetricaImplFieldsProvider by fieldsProviderMockedConstructionRule
 
     private val impl: AppMetricaImpl by setUp {
-        whenever(clientServiceLocatorRule.currentProcessDetector.isMainProcess()).thenReturn(true)
         AppMetricaImpl(context, appmetricaCore)
     }
 
     @Test
-    fun `constructor modules registration`() {
-        inOrder(modulesSeeker, modulesController, moduleStatusReporter, fieldsProvider) {
-            verify(modulesSeeker).discoverClientModules()
-            verify(modulesController).initClientSide(clientContextImpl)
-            verify(moduleStatusReporter).reportModulesStatus(modulesStatus + pluginModulesStatus)
+    fun `constructor initializes client modules before creating client process components`() {
+        inOrder(clientModulesInitializer, fieldsProvider) {
+            verify(clientModulesInitializer).initialize(context)
             verify(fieldsProvider).createClientProcessComponents(context, appmetricaCore, impl)
         }
-    }
-
-    @Test
-    fun `constructor does not report module status in non-main process`() {
-        whenever(clientServiceLocatorRule.currentProcessDetector.isMainProcess()).thenReturn(false)
-        clearInvocations(moduleStatusReporter)
-        AppMetricaImpl(context, appmetricaCore)
-        verify(moduleStatusReporter, never()).reportModulesStatus(any())
     }
 
     @Test

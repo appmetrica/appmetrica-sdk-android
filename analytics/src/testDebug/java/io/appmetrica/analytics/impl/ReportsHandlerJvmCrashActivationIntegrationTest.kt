@@ -11,6 +11,7 @@ import io.appmetrica.analytics.impl.crash.jvm.client.AllThreads
 import io.appmetrica.analytics.impl.crash.jvm.client.AppMetricaUncaughtExceptionHandler
 import io.appmetrica.analytics.impl.crash.jvm.client.ICrashProcessor
 import io.appmetrica.analytics.impl.crash.jvm.client.ThreadUncaughtExceptionHandlerInstaller
+import io.appmetrica.analytics.impl.modules.client.ClientModulesInitializer
 import io.appmetrica.analytics.impl.proxy.AppMetricaFacadeProvider
 import io.appmetrica.analytics.impl.proxy.AppMetricaProxy
 import io.appmetrica.analytics.impl.referrer.client.ReferrerHelper
@@ -105,6 +106,7 @@ internal class ReportsHandlerJvmCrashActivationIntegrationTest : CommonTest() {
         val startupHelper: StartupHelper = mock()
         val referrerHelper: ReferrerHelper = mock()
         val reporterFactory = ReporterFactory(context, processConfiguration, reportsHandler, mock(), startupHelper)
+        on { createClientModulesInitializer(any()) } doReturn mock<ClientModulesInitializer>()
         on { createClientProcessComponents(any(), any(), any()) } doReturn ClientProcessComponents(
             processConfiguration,
             reportsHandler
