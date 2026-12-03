@@ -104,11 +104,11 @@ internal class ReportsHandlerJvmCrashActivationIntegrationTest : CommonTest() {
         )
         val startupHelper: StartupHelper = mock()
         val referrerHelper: ReferrerHelper = mock()
-        val dataResultReceiver: DataResultReceiver = mock()
         val reporterFactory = ReporterFactory(context, processConfiguration, reportsHandler, mock(), startupHelper)
-        on { createDataResultReceiver(any(), any()) } doReturn dataResultReceiver
-        on { createProcessConfiguration(any(), any()) } doReturn processConfiguration
-        on { createReportsHandler(any(), any(), any()) } doReturn reportsHandler
+        on { createClientProcessComponents(any(), any(), any()) } doReturn ClientProcessComponents(
+            processConfiguration,
+            reportsHandler
+        )
         on { createStartupHelper(any(), any(), any()) } doReturn startupHelper
         on { createReferrerHelper(any(), any(), any()) } doReturn referrerHelper
         on { createReporterFactory(any(), any(), any(), any(), any()) } doReturn reporterFactory
