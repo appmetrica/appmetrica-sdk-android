@@ -97,10 +97,33 @@ public class MainReporterTest extends BaseReporterTest {
     }
 
     @Test
-    public void onActivationUpdatedReportsEventWithoutNotifyingModules() {
-        mMainReporter.onActivationUpdated();
+    public void onActivationUpdatedWithUnspecifiedProfileReportsEventWithoutChangingProfile() {
+        mMainReporter.onActivationUpdated(null);
 
+        verify(mReportsHandler, never()).setUserProfileID(any(), any());
         verify(mReportsHandler).reportActivationEvent(mReporterEnvironment);
+        verify(clientServiceLocatorRule.modulesController, never()).onActivated();
+    }
+
+    @Test
+    public void onActivationUpdatedSetsProfileBeforeReportingEvent() {
+        String userProfileId = "profileId";
+
+        mMainReporter.onActivationUpdated(userProfileId);
+
+        InOrder activationOrder = inOrder(mReportsHandler);
+        activationOrder.verify(mReportsHandler).setUserProfileID(userProfileId, mReporterEnvironment);
+        activationOrder.verify(mReportsHandler).reportActivationEvent(mReporterEnvironment);
+        verify(clientServiceLocatorRule.modulesController, never()).onActivated();
+    }
+
+    @Test
+    public void onActivationUpdatedSetsEmptyProfileBeforeReportingEvent() {
+        mMainReporter.onActivationUpdated("");
+
+        InOrder activationOrder = inOrder(mReportsHandler);
+        activationOrder.verify(mReportsHandler).setUserProfileID("", mReporterEnvironment);
+        activationOrder.verify(mReportsHandler).reportActivationEvent(mReporterEnvironment);
         verify(clientServiceLocatorRule.modulesController, never()).onActivated();
     }
 

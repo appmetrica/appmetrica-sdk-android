@@ -30,6 +30,7 @@ import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
@@ -644,7 +645,7 @@ internal class AppMetricaImplTest : CommonTest() {
         inOrder(reporterFactory, jvmCrashClientController, mainReporter) {
             verify(reporterFactory).buildOrUpdateMainReporter(config, publicLogger, configExtension)
             verify(jvmCrashClientController).applyActivationConfig(context, impl, config, true)
-            verify(mainReporter).onActivationUpdated()
+            verify(mainReporter).onActivationUpdated(null)
         }
         verifyNoMoreInteractions(jvmCrashClientController)
     }
@@ -1111,49 +1112,50 @@ internal class AppMetricaImplTest : CommonTest() {
     }
 
     @Test
-    fun `activate after activate anonymously - userProfileId is applied via setUserProfileID`() {
+    fun `ordinary upgrade passes explicit profile after configuration and before startup refresh`() {
         impl.activateAnonymously(appMetricaLibraryAdapterConfig)
+        clearInvocations(processConfiguration, mainReporter, startupHelper)
         impl.activate(configWithProfileId)
-        verify(mainReporter).setUserProfileID(profileId)
-    }
-
-    @Test
-    fun `ordinary upgrade applies explicit profile before activation and does not restart reporter`() {
-        listOf("", profileId).forEach { value ->
-            val upgradeConfig = AppMetricaConfig.newConfigBuilder(apiKey).withUserProfileID(value).build()
-            whenever(reporterFactory.buildOrUpdateMainReporter(upgradeConfig, publicLogger, configExtension))
-                .thenReturn(mainReporter)
-            val candidate = AppMetricaImpl(context, appmetricaCore)
-            candidate.activateAnonymously(appMetricaLibraryAdapterConfig)
-            clearInvocations(processConfiguration, mainReporter, startupHelper)
-            candidate.activate(upgradeConfig)
-            inOrder(processConfiguration, mainReporter, startupHelper) {
-                verify(processConfiguration).update(upgradeConfig)
-                verify(mainReporter).setUserProfileID(value)
-                verify(mainReporter).onActivationUpdated()
-                verify(startupHelper).refresh()
-            }
-            verify(mainReporter, never()).onActivated()
-            clearInvocations(mainReporter, startupHelper)
-            candidate.activate(upgradeConfig)
-            verify(mainReporter, never()).onActivationUpdated()
-            verify(startupHelper, never()).refresh()
+        inOrder(processConfiguration, mainReporter, startupHelper) {
+            verify(processConfiguration).update(configWithProfileId)
+            verify(mainReporter).onActivationUpdated(profileId)
+            verify(startupHelper).refresh()
         }
+        verify(mainReporter, never()).onActivated()
     }
 
     @Test
-    fun `activate after activate anonymously - userProfileId is null - setUserProfileID is not called`() {
+    fun `ordinary upgrade passes empty profile`() {
+        val upgradeConfig = AppMetricaConfig.newConfigBuilder(apiKey).withUserProfileID("").build()
+        whenever(reporterFactory.buildOrUpdateMainReporter(upgradeConfig, publicLogger, configExtension))
+            .thenReturn(mainReporter)
+        impl.activateAnonymously(appMetricaLibraryAdapterConfig)
+        impl.activate(upgradeConfig)
+        verify(mainReporter).onActivationUpdated("")
+    }
+
+    @Test
+    fun `ordinary upgrade passes unspecified profile`() {
         impl.activateAnonymously(appMetricaLibraryAdapterConfig)
         impl.activate(config)
-        verify(mainReporter, never()).setUserProfileID(any())
-        verify(mainReporter).onActivationUpdated()
+        verify(mainReporter).onActivationUpdated(null)
+    }
+
+    @Test
+    fun `repeated ordinary activation after upgrade does not update activation or refresh startup`() {
+        impl.activateAnonymously(appMetricaLibraryAdapterConfig)
+        impl.activate(configWithProfileId)
+        clearInvocations(mainReporter, startupHelper)
+        impl.activate(configWithProfileId)
+        verify(mainReporter, never()).onActivationUpdated(anyOrNull())
+        verify(startupHelper, never()).refresh()
     }
 
     @Test
     fun `activate without prior anonymous activation - setUserProfileID is not called`() {
         impl.activate(configWithProfileId)
         verify(mainReporter, never()).setUserProfileID(any())
-        verify(mainReporter, never()).onActivationUpdated()
+        verify(mainReporter, never()).onActivationUpdated(anyOrNull())
     }
 
     @Test

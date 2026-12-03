@@ -94,10 +94,7 @@ internal class AppMetricaImpl @WorkerThread internal constructor(
         if (!activatedNow && !clientConfigInstalled) {
             updateConfig(logger, config, true)
             configUpdated = true
-            if (config.userProfileID != null) {
-                reporter.setUserProfileID(config.userProfileID)
-            }
-            reporter.onActivationUpdated()
+            reporter.onActivationUpdated(config.userProfileID)
         }
         if (activatedNow || configUpdated) {
             DebugLogger.info(

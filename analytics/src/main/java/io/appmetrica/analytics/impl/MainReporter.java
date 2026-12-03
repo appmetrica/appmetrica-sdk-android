@@ -52,7 +52,10 @@ public class MainReporter extends BaseReporter implements IMainReporter {
         ClientServiceLocator.getInstance().getModulesController().onActivated();
     }
 
-    public void onActivationUpdated() {
+    public void onActivationUpdated(@Nullable String userProfileId) {
+        if (userProfileId != null) {
+            setUserProfileID(userProfileId);
+        }
         DebugLogger.INSTANCE.info(getTag(), "Activation updated; report activation event");
         mReportsHandler.reportActivationEvent(mReporterEnvironment);
     }
