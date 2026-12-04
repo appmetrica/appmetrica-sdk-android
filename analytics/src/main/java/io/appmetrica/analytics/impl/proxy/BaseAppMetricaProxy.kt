@@ -3,7 +3,7 @@ package io.appmetrica.analytics.impl.proxy
 import io.appmetrica.analytics.coreapi.internal.executors.ICommonExecutor
 import io.appmetrica.analytics.coreutils.internal.executors.SafeRunnable
 import io.appmetrica.analytics.impl.ClientServiceLocator
-import io.appmetrica.analytics.impl.DefaultOneShotMetricaConfig
+import io.appmetrica.analytics.impl.PreActivationConfigurator
 import io.appmetrica.analytics.impl.WebViewJsInterfaceHandler
 import io.appmetrica.analytics.impl.selfreporting.AppMetricaSelfReportFacade
 
@@ -11,7 +11,7 @@ internal open class BaseAppMetricaProxy protected constructor(
     protected val provider: AppMetricaFacadeProvider,
     protected val webViewJsInterfaceHandler: WebViewJsInterfaceHandler,
     protected val reporterProxyStorage: ReporterProxyStorage,
-    protected val defaultOneShotConfig: DefaultOneShotMetricaConfig
+    protected val preActivationConfigurator: PreActivationConfigurator
 ) {
 
     protected val executor: ICommonExecutor =

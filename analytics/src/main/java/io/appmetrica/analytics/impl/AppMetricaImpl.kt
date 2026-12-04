@@ -36,12 +36,12 @@ internal class AppMetricaImpl @WorkerThread internal constructor(
     private val referrerHelper: ReferrerHelper
     private val clientProcessComponents: ClientProcessComponents
     private val reporterFactory: ReporterFactory
-    private val defaultOneShotMetricaConfig: DefaultOneShotMetricaConfig
+    private val preActivationConfigurator: PreActivationConfigurator
     private val sessionsTrackingManager: SessionsTrackingManager
 
     @Volatile
     private var mainReporterApiConsumerProvider: MainReporterApiConsumerProvider? = null
-    private val anonymousConfigProvider: AppMetricaConfigForAnonymousActivationProvider
+    private val anonymousConfigProvider: AnonymousActivationConfigProvider
     private var clientConfigInstalled = false
 
     init {
@@ -51,8 +51,8 @@ internal class AppMetricaImpl @WorkerThread internal constructor(
 
         clientProcessComponents = fieldsProvider.createClientProcessComponents(context, core, this)
         val reportsHandler = clientProcessComponents.reportsHandler
-        defaultOneShotMetricaConfig = clientServiceLocator.defaultOneShotConfig
-        defaultOneShotMetricaConfig.setReportsHandler(reportsHandler)
+        preActivationConfigurator = clientServiceLocator.preActivationConfigurator
+        preActivationConfigurator.setReportsHandler(reportsHandler)
         startupHelper = fieldsProvider.createStartupHelper(
             context,
             reportsHandler,
@@ -72,14 +72,14 @@ internal class AppMetricaImpl @WorkerThread internal constructor(
             startupHelper
         )
         sessionsTrackingManager = clientServiceLocator.sessionsTrackingManager
-        anonymousConfigProvider = AppMetricaConfigForAnonymousActivationProvider(clientPreferences)
+        anonymousConfigProvider = AnonymousActivationConfigProvider(clientPreferences)
     }
 
     @WorkerThread
     override fun activate(config: AppMetricaConfig) {
         DebugLogger.info(
             tag,
-            "activate: config = $config; config extension = ${defaultOneShotMetricaConfig.configExtension()}"
+            "activate: config = $config; config extension = ${preActivationConfigurator.configExtension()}"
         )
         val logger = LoggerStorage.getOrCreateMainPublicLogger(config.apiKey)
         val activatedNow = mainReporterApiConsumerProvider == null
@@ -87,7 +87,7 @@ internal class AppMetricaImpl @WorkerThread internal constructor(
             reporterFactory.buildOrUpdateMainReporter(
                 config,
                 logger,
-                defaultOneShotMetricaConfig.configExtension()
+                preActivationConfigurator.configExtension()
             )
         }
         var configUpdated = false
@@ -127,9 +127,9 @@ internal class AppMetricaImpl @WorkerThread internal constructor(
         DebugLogger.info(
             tag,
             "Activate anonymously: config = $libraryAdapterConfig; configExtension = " +
-                "${defaultOneShotMetricaConfig.configExtension()}"
+                "${preActivationConfigurator.configExtension()}"
         )
-        val config = defaultOneShotMetricaConfig.mergeWithAnonymousConfig(
+        val config = preActivationConfigurator.mergeWithAnonymousConfig(
             anonymousConfigProvider.getConfig(libraryAdapterConfig)
         )
         val publicLogger = LoggerStorage.getMainPublicOrAnonymousLogger()
@@ -142,7 +142,7 @@ internal class AppMetricaImpl @WorkerThread internal constructor(
             reporterFactory.buildOrUpdateAnonymousMainReporter(
                 config,
                 publicLogger,
-                defaultOneShotMetricaConfig.configExtension()
+                preActivationConfigurator.configExtension()
             )
         }
         if (activatedNow || libraryAdapterConfig.customHosts != null) {

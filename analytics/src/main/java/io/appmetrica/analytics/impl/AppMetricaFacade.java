@@ -290,7 +290,7 @@ public class AppMetricaFacade implements IReporterFactoryProvider {
     private static MetricaConfigurator getConfigurator() {
         return isInitializedForApp()
                 ? sInstance.getImpl()
-                : ClientServiceLocator.getInstance().getDefaultOneShotConfig();
+                : ClientServiceLocator.getInstance().getPreActivationConfigurator();
     }
 
     @VisibleForTesting

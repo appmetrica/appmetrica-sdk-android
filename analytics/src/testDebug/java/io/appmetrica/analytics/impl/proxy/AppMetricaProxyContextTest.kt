@@ -7,9 +7,9 @@ import io.appmetrica.analytics.StartupParamsCallback
 import io.appmetrica.analytics.coreapi.internal.executors.IHandlerExecutor
 import io.appmetrica.analytics.impl.AppMetricaFacade
 import io.appmetrica.analytics.impl.ClientServiceLocator
-import io.appmetrica.analytics.impl.DefaultOneShotMetricaConfig
 import io.appmetrica.analytics.impl.MainReporter
 import io.appmetrica.analytics.impl.MainReporterApiConsumerProvider
+import io.appmetrica.analytics.impl.PreActivationConfigurator
 import io.appmetrica.analytics.impl.SessionsTrackingManager
 import io.appmetrica.analytics.impl.WebViewJsInterfaceHandler
 import io.appmetrica.analytics.impl.proxy.synchronous.SynchronousStageExecutor
@@ -47,7 +47,7 @@ internal class AppMetricaProxyContextTest : CommonTest() {
         on { applicationContext } doReturn applicationContext
     }
     private val synchronousStageExecutor: SynchronousStageExecutor = mock()
-    private val defaultOneShotMetricaConfig: DefaultOneShotMetricaConfig = mock()
+    private val preActivationConfigurator: PreActivationConfigurator = mock()
     private val webViewJsInterfaceHandler: WebViewJsInterfaceHandler = mock()
     private val silentActivationValidator: SilentActivationValidator = mock()
     private val sessionsTrackingManager: SessionsTrackingManager = mock()
@@ -74,7 +74,7 @@ internal class AppMetricaProxyContextTest : CommonTest() {
             webViewJsInterfaceHandler,
             synchronousStageExecutor,
             reporterProxyStorage,
-            defaultOneShotMetricaConfig,
+            preActivationConfigurator,
             sessionsTrackingManager
         )
         whenever(impl.mainReporterApiConsumerProvider).thenReturn(mainReporterApiConsumerProvider)

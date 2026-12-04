@@ -21,10 +21,10 @@ import io.appmetrica.analytics.coreutils.internal.collection.CollectionUtils
 import io.appmetrica.analytics.coreutils.internal.logger.LoggerStorage
 import io.appmetrica.analytics.ecommerce.ECommerceEvent
 import io.appmetrica.analytics.impl.ClientServiceLocator
-import io.appmetrica.analytics.impl.DefaultOneShotMetricaConfig
 import io.appmetrica.analytics.impl.IMainReporter
 import io.appmetrica.analytics.impl.IReporterExtended
 import io.appmetrica.analytics.impl.MainReporterApiConsumerProvider
+import io.appmetrica.analytics.impl.PreActivationConfigurator
 import io.appmetrica.analytics.impl.SdkUtils
 import io.appmetrica.analytics.impl.SessionsTrackingManager
 import io.appmetrica.analytics.impl.WebViewJsInterfaceHandler
@@ -43,13 +43,13 @@ internal class AppMetricaProxy @VisibleForTesting internal constructor(
     webViewJsInterfaceHandler: WebViewJsInterfaceHandler,
     private val synchronousStageExecutor: SynchronousStageExecutor,
     reporterProxyStorage: ReporterProxyStorage,
-    defaultOneShotConfig: DefaultOneShotMetricaConfig,
+    preActivationConfigurator: PreActivationConfigurator,
     private val sessionsTrackingManager: SessionsTrackingManager
 ) : BaseAppMetricaProxy(
     provider,
     webViewJsInterfaceHandler,
     reporterProxyStorage,
-    defaultOneShotConfig
+    preActivationConfigurator
 ) {
 
     constructor() : this(
@@ -67,7 +67,7 @@ internal class AppMetricaProxy @VisibleForTesting internal constructor(
         webViewJsInterfaceHandler,
         SynchronousStageExecutor(provider, webViewJsInterfaceHandler),
         ReporterProxyStorage.getInstance(),
-        ClientServiceLocator.getInstance().defaultOneShotConfig,
+        ClientServiceLocator.getInstance().preActivationConfigurator,
         ClientServiceLocator.getInstance().sessionsTrackingManager
     )
 
@@ -83,7 +83,7 @@ internal class AppMetricaProxy @VisibleForTesting internal constructor(
         // Do not catch or suppress activation exceptions here.
         executor.post {
             provider.getInitializedImpl(context.applicationContext).activateFull(
-                defaultOneShotConfig.mergeWithUserConfig(config)
+                preActivationConfigurator.mergeWithUserConfig(config)
             )
         }
         provider.markActivated()

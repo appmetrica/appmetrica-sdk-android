@@ -31,6 +31,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
@@ -66,12 +67,12 @@ internal class AppMetricaImplTest : CommonTest() {
     }
 
     private val configExtension: AppMetricaConfigExtension = mock()
-    private val defaultOneShotMetricaConfig: DefaultOneShotMetricaConfig by setUp {
-        whenever(ClientServiceLocator.getInstance().defaultOneShotConfig.configExtension())
+    private val preActivationConfigurator: PreActivationConfigurator by setUp {
+        whenever(ClientServiceLocator.getInstance().preActivationConfigurator.configExtension())
             .thenReturn(configExtension)
-        whenever(ClientServiceLocator.getInstance().defaultOneShotConfig.mergeWithAnonymousConfig(anonymousConfig))
+        whenever(ClientServiceLocator.getInstance().preActivationConfigurator.mergeWithAnonymousConfig(anonymousConfig))
             .thenReturn(anonymousConfig)
-        ClientServiceLocator.getInstance().defaultOneShotConfig
+        ClientServiceLocator.getInstance().preActivationConfigurator
     }
 
     private val sessionsTrackingManager: SessionsTrackingManager by setUp {
@@ -87,8 +88,8 @@ internal class AppMetricaImplTest : CommonTest() {
     private val appMetricaLibraryAdapterConfig: AppMetricaLibraryAdapterConfig = mock()
 
     @get:Rule
-    val anonymousConfigProviderMockedConstructionRule =
-        constructionRule<AppMetricaConfigForAnonymousActivationProvider> {
+    val defaultAnonymousConfigProviderMockedConstructionRule =
+        constructionRule<AppMetricaDefaultAnonymousConfigProvider> {
             on { getConfig(appMetricaLibraryAdapterConfig) } doReturn anonymousConfig
         }
 
@@ -124,6 +125,7 @@ internal class AppMetricaImplTest : CommonTest() {
         on { LoggerStorage.getOrCreateMainPublicLogger(apiKey) } doReturn publicLogger
         on { LoggerStorage.getMainPublicOrAnonymousLogger() } doReturn publicOrAnonymousLogger
         on { LoggerStorage.getOrCreatePublicLogger(apiKey) } doReturn publicLogger
+        on { LoggerStorage.getOrCreatePublicLogger(anonymousConfig.apiKey) } doReturn publicOrAnonymousLogger
     }
 
     private val processConfiguration: ProcessConfiguration = mock()
@@ -184,9 +186,9 @@ internal class AppMetricaImplTest : CommonTest() {
     }
 
     @Test
-    fun `constructor set reportsHandler to defaultOneShotMetricaConfig`() {
-        inOrder(defaultOneShotMetricaConfig, fieldsProvider) {
-            verify(defaultOneShotMetricaConfig).setReportsHandler(reportsHandler)
+    fun `constructor set reportsHandler to preActivationConfigurator`() {
+        inOrder(preActivationConfigurator, fieldsProvider) {
+            verify(preActivationConfigurator).setReportsHandler(reportsHandler)
             verify(fieldsProvider).createStartupHelper(context, reportsHandler, defaultHandler)
         }
     }
@@ -220,9 +222,27 @@ internal class AppMetricaImplTest : CommonTest() {
     }
 
     @Test
-    fun `activate anonymously - mergeWithAnonymousConfig is called with anonymous config`() {
-        impl.activateAnonymously(appMetricaLibraryAdapterConfig)
-        verify(defaultOneShotMetricaConfig).mergeWithAnonymousConfig(anonymousConfig)
+    fun `anonymous activation applies settings and retains them for ordinary activation`() {
+        val settings = PreActivationConfigurator().apply {
+            setUserProfileID(profileId)
+            setLocationTracking(false)
+        }
+        whenever(clientServiceLocatorRule.instance.preActivationConfigurator).thenReturn(settings)
+        whenever(reporterFactory.buildOrUpdateAnonymousMainReporter(any(), eq(publicOrAnonymousLogger), any()))
+            .thenReturn(anonymousMainReporter)
+        val candidate = AppMetricaImpl(context, appmetricaCore)
+
+        candidate.activateAnonymously(appMetricaLibraryAdapterConfig)
+
+        val anonymousConfigCaptor = argumentCaptor<AppMetricaConfig>()
+        verify(reporterFactory)
+            .buildOrUpdateAnonymousMainReporter(anonymousConfigCaptor.capture(), eq(publicOrAnonymousLogger), any())
+        assertThat(anonymousConfigCaptor.firstValue.userProfileID).isEqualTo(profileId)
+        assertThat(anonymousConfigCaptor.firstValue.locationTracking).isFalse()
+
+        val ordinaryConfig = settings.mergeWithUserConfig(AppMetricaConfig.newConfigBuilder(apiKey).build())
+        assertThat(ordinaryConfig.userProfileID).isEqualTo(profileId)
+        assertThat(ordinaryConfig.locationTracking).isFalse()
     }
 
     @Test
@@ -230,7 +250,7 @@ internal class AppMetricaImplTest : CommonTest() {
         val savedConfig = AppMetricaConfig.newConfigBuilder(apiKey)
             .withErrorEnvironmentValue("saved", "old")
             .build()
-        whenever(defaultOneShotMetricaConfig.mergeWithAnonymousConfig(anonymousConfig))
+        whenever(preActivationConfigurator.mergeWithAnonymousConfig(anonymousConfig))
             .thenReturn(savedConfig)
         val environment = clientServiceLocatorRule.instance.errorEnvironment
         environment.put("current", "new")
@@ -349,9 +369,9 @@ internal class AppMetricaImplTest : CommonTest() {
         val configWithHosts = AppMetricaLibraryAdapterConfig.newConfigBuilder()
             .withCustomHosts(customHosts)
             .build()
-        val anonymousConfigProvider =
-            anonymousConfigProviderMockedConstructionRule.constructionMock.constructed().first()
-        whenever(anonymousConfigProvider.getConfig(configWithHosts)).thenReturn(anonymousConfig)
+        val defaultAnonymousConfigProvider =
+            defaultAnonymousConfigProviderMockedConstructionRule.constructionMock.constructed().first()
+        whenever(defaultAnonymousConfigProvider.getConfig(configWithHosts)).thenReturn(anonymousConfig)
         impl.activateAnonymously(configWithHosts)
         verify(startupHelper).updateLibraryAdapterCustomHosts(customHosts)
         inOrder(startupHelper, reportsHandler, reporterFactory) {
@@ -380,9 +400,9 @@ internal class AppMetricaImplTest : CommonTest() {
         val configWithHosts = AppMetricaLibraryAdapterConfig.newConfigBuilder()
             .withCustomHosts(customHosts)
             .build()
-        val anonymousConfigProvider =
-            anonymousConfigProviderMockedConstructionRule.constructionMock.constructed().first()
-        whenever(anonymousConfigProvider.getConfig(configWithHosts)).thenReturn(anonymousConfig)
+        val defaultAnonymousConfigProvider =
+            defaultAnonymousConfigProviderMockedConstructionRule.constructionMock.constructed().first()
+        whenever(defaultAnonymousConfigProvider.getConfig(configWithHosts)).thenReturn(anonymousConfig)
         impl.activate(config)
         clearInvocations(startupHelper, reportsHandler, reporterFactory)
 

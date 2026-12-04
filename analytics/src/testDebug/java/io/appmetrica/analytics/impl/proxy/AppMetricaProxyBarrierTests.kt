@@ -6,7 +6,7 @@ import io.appmetrica.analytics.coreutils.internal.validation.ValidationResult
 import io.appmetrica.analytics.coreutils.internal.validation.Validator
 import io.appmetrica.analytics.impl.ActivityLifecycleManager
 import io.appmetrica.analytics.impl.ClientServiceLocator
-import io.appmetrica.analytics.impl.DefaultOneShotMetricaConfig
+import io.appmetrica.analytics.impl.PreActivationConfigurator
 import io.appmetrica.analytics.impl.SessionsTrackingManager
 import io.appmetrica.analytics.impl.WebViewJsInterfaceHandler
 import io.appmetrica.analytics.impl.proxy.synchronous.SynchronousStageExecutor
@@ -56,7 +56,7 @@ internal class AppMetricaProxyBarrierTests(
             mock<WebViewJsInterfaceHandler>(),
             synchronousStageExecutor,
             reporterProxyStorage,
-            mock<DefaultOneShotMetricaConfig>(),
+            mock<PreActivationConfigurator>(),
             sessionsTrackingManager
         )
     }

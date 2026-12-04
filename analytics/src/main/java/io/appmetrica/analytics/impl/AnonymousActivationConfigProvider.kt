@@ -5,13 +5,13 @@ import io.appmetrica.analytics.AppMetricaLibraryAdapterConfig
 import io.appmetrica.analytics.impl.db.preferences.PreferencesClientDbStorage
 import io.appmetrica.analytics.logger.appmetrica.internal.DebugLogger
 
-internal class AppMetricaConfigForAnonymousActivationProvider(
+internal class AnonymousActivationConfigProvider(
     preferences: PreferencesClientDbStorage,
     private val savedConfigRepository: SavedAppMetricaConfigRepository =
         SavedAppMetricaConfigRepository(preferences)
 ) {
 
-    private val tag = "[AppMetricaConfigForAnonymousActivationProvider]"
+    private val tag = "[AnonymousActivationConfigProvider]"
 
     private val defaultAnonymousConfigProvider = AppMetricaDefaultAnonymousConfigProvider()
 

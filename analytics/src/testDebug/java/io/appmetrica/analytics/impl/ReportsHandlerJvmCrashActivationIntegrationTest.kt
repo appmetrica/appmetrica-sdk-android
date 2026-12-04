@@ -130,7 +130,7 @@ internal class ReportsHandlerJvmCrashActivationIntegrationTest : CommonTest() {
             .thenReturn(ActivityLifecycleManager.WatchingStatus.WATCHING)
         whenever(locator.appMetricaFacadeProvider).thenReturn(facadeProvider)
         whenever(locator.appMetricaCoreComponentsProvider).thenReturn(AppMetricaCoreComponentsProvider())
-        whenever(locator.defaultOneShotConfig).thenReturn(DefaultOneShotMetricaConfig())
+        whenever(locator.preActivationConfigurator).thenReturn(PreActivationConfigurator())
         whenever(locator.anonymousClientActivator).thenReturn(anonymousActivator)
         whenever(executors.defaultExecutor).thenReturn(executor)
         whenever(executors.getCoreInitThread(any())).thenAnswer { invocation ->

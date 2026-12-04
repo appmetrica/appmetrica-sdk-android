@@ -3,7 +3,7 @@ package io.appmetrica.analytics.impl.proxy
 import io.appmetrica.analytics.coreapi.internal.executors.IHandlerExecutor
 import io.appmetrica.analytics.coreutils.internal.executors.SafeRunnable
 import io.appmetrica.analytics.impl.ClientServiceLocator
-import io.appmetrica.analytics.impl.DefaultOneShotMetricaConfig
+import io.appmetrica.analytics.impl.PreActivationConfigurator
 import io.appmetrica.analytics.impl.WebViewJsInterfaceHandler
 import io.appmetrica.analytics.impl.selfreporting.AppMetricaSelfReportFacade
 import io.appmetrica.analytics.impl.selfreporting.SelfReporterWrapper
@@ -115,12 +115,12 @@ internal class BaseAppMetricaProxyTest : CommonTest() {
         provider: AppMetricaFacadeProvider,
         webViewJsInterfaceHandler: WebViewJsInterfaceHandler,
         reporterProxyStorage: ReporterProxyStorage,
-        defaultOneShotMetricaConfig: DefaultOneShotMetricaConfig
+        preActivationConfigurator: PreActivationConfigurator
     ) : BaseAppMetricaProxy(
         provider,
         webViewJsInterfaceHandler,
         reporterProxyStorage,
-        defaultOneShotMetricaConfig
+        preActivationConfigurator
     ) {
         fun dispatchSafelyForTest(task: Runnable) = dispatchSafely(task)
     }

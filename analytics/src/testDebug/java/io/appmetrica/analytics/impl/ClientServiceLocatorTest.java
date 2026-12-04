@@ -62,7 +62,7 @@ public class ClientServiceLocatorTest extends CommonTest {
     @Mock
     private ClientExecutorProvider mClientExecutorProvider;
     @Mock
-    private DefaultOneShotMetricaConfig mDefaultOneShotMetricaConfig;
+    private PreActivationConfigurator mPreActivationConfigurator;
     @Mock
     private CurrentProcessDetector mCurrentProcessDetector;
     @Mock
@@ -180,7 +180,7 @@ public class ClientServiceLocatorTest extends CommonTest {
         MockitoAnnotations.openMocks(this);
         mClientServiceLocator = new ClientServiceLocator(
             mCurrentProcessDetector,
-            mDefaultOneShotMetricaConfig,
+            mPreActivationConfigurator,
             mClientExecutorProvider,
             activityAppearedListener,
             appMetricaServiceDelayHandler,
@@ -302,7 +302,7 @@ public class ClientServiceLocatorTest extends CommonTest {
                 "screenInfoLock"
             )
             .checkField("currentProcessDetector", "getCurrentProcessDetector", mCurrentProcessDetector)
-            .checkField("defaultOneShotConfig", "getDefaultOneShotConfig", mDefaultOneShotMetricaConfig)
+            .checkField("preActivationConfigurator", "getPreActivationConfigurator", mPreActivationConfigurator)
             .checkField("clientExecutorProvider", "getClientExecutorProvider", mClientExecutorProvider)
             .checkField("appMetricaServiceDelayHandler", "getAppMetricaServiceDelayHandler", appMetricaServiceDelayHandler)
             .checkField("activityLifecycleManager", "getActivityLifecycleManager", activityLifecycleManager)

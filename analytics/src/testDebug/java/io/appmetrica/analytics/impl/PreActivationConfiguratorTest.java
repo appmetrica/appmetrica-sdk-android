@@ -24,7 +24,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-public class DefaultOneShotMetricaConfigTest extends CommonTest {
+public class PreActivationConfiguratorTest extends CommonTest {
 
     private AppMetricaConfig.Builder mTestUserConfig;
 
@@ -38,7 +38,7 @@ public class DefaultOneShotMetricaConfigTest extends CommonTest {
 
     @Test
     public void mergeWithEmptyDefaultConfigNotChangeUserValuesTest() throws Exception {
-        DefaultOneShotMetricaConfig emptyDefaultConfig = new DefaultOneShotMetricaConfig();
+        PreActivationConfigurator emptyDefaultConfig = new PreActivationConfigurator();
 
         AppMetricaConfig userConfig = mTestUserConfig.build();
         AppMetricaConfig merged = emptyDefaultConfig.mergeWithUserConfig(userConfig);
@@ -49,10 +49,10 @@ public class DefaultOneShotMetricaConfigTest extends CommonTest {
 
     @Test
     public void mergeWithDefaultConfigNotOverrideUserValuesTest() throws Exception {
-        DefaultOneShotMetricaConfig defaultOneShotMetricaConfig = createDefaultMetricaConfigWithValues();
+        PreActivationConfigurator preActivationConfigurator = createDefaultMetricaConfigWithValues();
 
         AppMetricaConfig userConfig = mTestUserConfig.build();
-        AppMetricaConfig merged = defaultOneShotMetricaConfig.mergeWithUserConfig(userConfig);
+        AppMetricaConfig merged = preActivationConfigurator.mergeWithUserConfig(userConfig);
 
         assertMergedValuesEqualsForConfigs(userConfig, merged);
         assertUnmergedValuesEqualsForConfigs(userConfig, merged);
@@ -88,13 +88,13 @@ public class DefaultOneShotMetricaConfigTest extends CommonTest {
 
     @Test
     public void mergeAddNotProvidedByUserValuesTest() throws Exception {
-        DefaultOneShotMetricaConfig defaultOneShotMetricaConfig = createDefaultMetricaConfigWithValues();
-        defaultOneShotMetricaConfig.putAppEnvironmentValue("a", "1");
-        defaultOneShotMetricaConfig.putErrorEnvironmentValue("e", "1");
+        PreActivationConfigurator preActivationConfigurator = createDefaultMetricaConfigWithValues();
+        preActivationConfigurator.putAppEnvironmentValue("a", "1");
+        preActivationConfigurator.putErrorEnvironmentValue("e", "1");
 
-        Location location = defaultOneShotMetricaConfig.getLocation();
-        Boolean trackLocationEnabled = defaultOneShotMetricaConfig.isLocationTrackingEnabled();
-        Boolean advIdentifierTrackingEnabled = defaultOneShotMetricaConfig.isAdvIdentifiersTrackingEnabled();
+        Location location = preActivationConfigurator.getLocation();
+        Boolean trackLocationEnabled = preActivationConfigurator.isLocationTrackingEnabled();
+        Boolean advIdentifierTrackingEnabled = preActivationConfigurator.isAdvIdentifiersTrackingEnabled();
 
         AppMetricaConfig userConfig = AppMetricaConfig.newConfigBuilder(TestsData.UUID_API_KEY)
             .withLogs()
@@ -111,7 +111,7 @@ public class DefaultOneShotMetricaConfigTest extends CommonTest {
             .withRevenueAutoTrackingEnabled(false)
             .build();
 
-        AppMetricaConfig merged = defaultOneShotMetricaConfig.mergeWithUserConfig(userConfig);
+        AppMetricaConfig merged = preActivationConfigurator.mergeWithUserConfig(userConfig);
 
         assertThat(merged.location).isEqualTo(location);
         assertThat(merged.locationTracking).isEqualTo(trackLocationEnabled);
@@ -126,12 +126,12 @@ public class DefaultOneShotMetricaConfigTest extends CommonTest {
 
     @Test
     public void appEnvironmentInDefaultConfigMergedWithUserConfigTest() throws Exception {
-        DefaultOneShotMetricaConfig defaultOneShotMetricaConfig = new DefaultOneShotMetricaConfig();
-        defaultOneShotMetricaConfig.putAppEnvironmentValue("a", "1");
+        PreActivationConfigurator preActivationConfigurator = new PreActivationConfigurator();
+        preActivationConfigurator.putAppEnvironmentValue("a", "1");
 
         AppMetricaConfig userConfig = AppMetricaConfig.newConfigBuilder(TestsData.UUID_API_KEY)
             .withAppEnvironmentValue("b", "2").build();
-        AppMetricaConfig merged = defaultOneShotMetricaConfig.mergeWithUserConfig(userConfig);
+        AppMetricaConfig merged = preActivationConfigurator.mergeWithUserConfig(userConfig);
         Map<String, String> appEnvironment = merged.appEnvironment;
 
         assertThat(appEnvironment.size()).isEqualTo(2);
@@ -143,26 +143,26 @@ public class DefaultOneShotMetricaConfigTest extends CommonTest {
 
     @Test
     public void appEnvironmentClearedTest() throws Exception {
-        DefaultOneShotMetricaConfig defaultOneShotMetricaConfig = new DefaultOneShotMetricaConfig();
-        defaultOneShotMetricaConfig.putAppEnvironmentValue("a", "1");
-        defaultOneShotMetricaConfig.putAppEnvironmentValue("b", "2");
-        defaultOneShotMetricaConfig.clearAppEnvironment();
+        PreActivationConfigurator preActivationConfigurator = new PreActivationConfigurator();
+        preActivationConfigurator.putAppEnvironmentValue("a", "1");
+        preActivationConfigurator.putAppEnvironmentValue("b", "2");
+        preActivationConfigurator.clearAppEnvironment();
 
         AppMetricaConfig userConfig = AppMetricaConfig.newConfigBuilder(TestsData.UUID_API_KEY).build();
-        AppMetricaConfig merged = defaultOneShotMetricaConfig.mergeWithUserConfig(userConfig);
+        AppMetricaConfig merged = preActivationConfigurator.mergeWithUserConfig(userConfig);
 
         assertThat(merged.appEnvironment.size()).isEqualTo(0);
     }
 
     @Test
     public void appEnvironmentAddedAfterClearedTest() throws Exception {
-        DefaultOneShotMetricaConfig defaultOneShotMetricaConfig = new DefaultOneShotMetricaConfig();
-        defaultOneShotMetricaConfig.putAppEnvironmentValue("a", "1");
-        defaultOneShotMetricaConfig.clearAppEnvironment();
-        defaultOneShotMetricaConfig.putAppEnvironmentValue("b", "2");
+        PreActivationConfigurator preActivationConfigurator = new PreActivationConfigurator();
+        preActivationConfigurator.putAppEnvironmentValue("a", "1");
+        preActivationConfigurator.clearAppEnvironment();
+        preActivationConfigurator.putAppEnvironmentValue("b", "2");
 
         AppMetricaConfig userConfig = AppMetricaConfig.newConfigBuilder(TestsData.UUID_API_KEY).build();
-        AppMetricaConfig merged = defaultOneShotMetricaConfig.mergeWithUserConfig(userConfig);
+        AppMetricaConfig merged = preActivationConfigurator.mergeWithUserConfig(userConfig);
 
         assertThat(merged.appEnvironment.size()).isEqualTo(1);
         assertThat(merged.appEnvironment).containsKey("b");
@@ -170,12 +170,12 @@ public class DefaultOneShotMetricaConfigTest extends CommonTest {
 
     @Test
     public void errorEnvironmentInDefaultConfigMergedWithUserConfigTest() throws Exception {
-        DefaultOneShotMetricaConfig defaultOneShotMetricaConfig = new DefaultOneShotMetricaConfig();
-        defaultOneShotMetricaConfig.putErrorEnvironmentValue("a", "1");
+        PreActivationConfigurator preActivationConfigurator = new PreActivationConfigurator();
+        preActivationConfigurator.putErrorEnvironmentValue("a", "1");
 
         AppMetricaConfig userConfig = AppMetricaConfig.newConfigBuilder(TestsData.UUID_API_KEY)
             .withErrorEnvironmentValue("b", "2").build();
-        AppMetricaConfig merged = defaultOneShotMetricaConfig.mergeWithUserConfig(userConfig);
+        AppMetricaConfig merged = preActivationConfigurator.mergeWithUserConfig(userConfig);
         Map<String, String> errorEnvironment = merged.errorEnvironment;
 
         assertThat(errorEnvironment.size()).isEqualTo(2);
@@ -187,14 +187,14 @@ public class DefaultOneShotMetricaConfigTest extends CommonTest {
 
     @Test
     public void appAndErrorEnvironmentAddedWithoutMessingTest() throws Exception {
-        DefaultOneShotMetricaConfig defaultOneShotMetricaConfig = new DefaultOneShotMetricaConfig();
-        defaultOneShotMetricaConfig.putAppEnvironmentValue("a", "1");
-        defaultOneShotMetricaConfig.putErrorEnvironmentValue("b", "2");
-        defaultOneShotMetricaConfig.clearAppEnvironment();
-        defaultOneShotMetricaConfig.putAppEnvironmentValue("c", "3");
+        PreActivationConfigurator preActivationConfigurator = new PreActivationConfigurator();
+        preActivationConfigurator.putAppEnvironmentValue("a", "1");
+        preActivationConfigurator.putErrorEnvironmentValue("b", "2");
+        preActivationConfigurator.clearAppEnvironment();
+        preActivationConfigurator.putAppEnvironmentValue("c", "3");
 
         AppMetricaConfig userConfig = AppMetricaConfig.newConfigBuilder(TestsData.UUID_API_KEY).build();
-        AppMetricaConfig merged = defaultOneShotMetricaConfig.mergeWithUserConfig(userConfig);
+        AppMetricaConfig merged = preActivationConfigurator.mergeWithUserConfig(userConfig);
 
         assertThat(merged.appEnvironment.size()).isEqualTo(1);
         assertThat(merged.appEnvironment).containsKey("c");
@@ -204,13 +204,13 @@ public class DefaultOneShotMetricaConfigTest extends CommonTest {
 
     @Test
     public void clearErrorEnvironmentInDefaultConfigTest() throws Exception {
-        DefaultOneShotMetricaConfig defaultOneShotMetricaConfig = new DefaultOneShotMetricaConfig();
-        defaultOneShotMetricaConfig.putErrorEnvironmentValue("a", "1");
-        defaultOneShotMetricaConfig.clearErrorEnvironment();
-        defaultOneShotMetricaConfig.putErrorEnvironmentValue("b", "2");
+        PreActivationConfigurator preActivationConfigurator = new PreActivationConfigurator();
+        preActivationConfigurator.putErrorEnvironmentValue("a", "1");
+        preActivationConfigurator.clearErrorEnvironment();
+        preActivationConfigurator.putErrorEnvironmentValue("b", "2");
 
         AppMetricaConfig userConfig = AppMetricaConfig.newConfigBuilder(TestsData.UUID_API_KEY).build();
-        AppMetricaConfig merged = defaultOneShotMetricaConfig.mergeWithUserConfig(userConfig);
+        AppMetricaConfig merged = preActivationConfigurator.mergeWithUserConfig(userConfig);
 
         assertThat(merged.errorEnvironment.size()).isEqualTo(1);
         assertThat(merged.errorEnvironment).containsKey("b");
@@ -218,7 +218,7 @@ public class DefaultOneShotMetricaConfigTest extends CommonTest {
 
     @Test
     public void testOneShotStrategy() {
-        DefaultOneShotMetricaConfig config = createDefaultMetricaConfigWithValues();
+        PreActivationConfigurator config = createDefaultMetricaConfigWithValues();
         config.clearAppEnvironment();
         final AppMetricaConfig userConfig = AppMetricaConfig.newConfigBuilder(TestsData.UUID_API_KEY).build();
         assertThat(config.mergeWithUserConfig(userConfig)).isNotSameAs(userConfig);
@@ -241,14 +241,14 @@ public class DefaultOneShotMetricaConfigTest extends CommonTest {
     }
 
     @NonNull
-    private DefaultOneShotMetricaConfig createDefaultMetricaConfigWithValues() {
-        DefaultOneShotMetricaConfig defaultOneShotMetricaConfig = new DefaultOneShotMetricaConfig();
+    private PreActivationConfigurator createDefaultMetricaConfigWithValues() {
+        PreActivationConfigurator preActivationConfigurator = new PreActivationConfigurator();
 
-        defaultOneShotMetricaConfig.setLocation(MockProvider.mockedLocation(1.0, 2.0));
-        defaultOneShotMetricaConfig.setLocationTracking(false);
-        defaultOneShotMetricaConfig.setAdvIdentifiersTracking(false, true);
-        defaultOneShotMetricaConfig.setUserProfileID("User profile ID");
-        return defaultOneShotMetricaConfig;
+        preActivationConfigurator.setLocation(MockProvider.mockedLocation(1.0, 2.0));
+        preActivationConfigurator.setLocationTracking(false);
+        preActivationConfigurator.setAdvIdentifiersTracking(false, true);
+        preActivationConfigurator.setUserProfileID("User profile ID");
+        return preActivationConfigurator;
     }
 
     @NonNull
@@ -289,21 +289,21 @@ public class DefaultOneShotMetricaConfigTest extends CommonTest {
         AppMetricaConfig withUpdate = AppMetricaConfig.newConfigBuilder(apiKey)
             .handleFirstActivationAsUpdate(true).build();
 
-        DefaultOneShotMetricaConfig defaultOneShotMetricaConfig = new DefaultOneShotMetricaConfig();
+        PreActivationConfigurator preActivationConfigurator = new PreActivationConfigurator();
 
-        assertThat(defaultOneShotMetricaConfig.mergeWithUserConfig(withUpdate).firstActivationAsUpdate).isTrue();
+        assertThat(preActivationConfigurator.mergeWithUserConfig(withUpdate).firstActivationAsUpdate).isTrue();
 
         withUpdate = AppMetricaConfig.newConfigBuilder(apiKey)
             .handleFirstActivationAsUpdate(false).build();
 
-        assertThat(defaultOneShotMetricaConfig.mergeWithUserConfig(withUpdate).firstActivationAsUpdate).isFalse();
+        assertThat(preActivationConfigurator.mergeWithUserConfig(withUpdate).firstActivationAsUpdate).isFalse();
     }
 
     @Test
     public void testDefaultConfigContainsAppEnvironmentInAddingOrder() {
         final int CAPACITY = 50;
         ArrayList<String> keys = new ArrayList<String>(CAPACITY);
-        DefaultOneShotMetricaConfig config = new DefaultOneShotMetricaConfig();
+        PreActivationConfigurator config = new PreActivationConfigurator();
         for (int i = 0; i < CAPACITY; i++) {
             String key = "key" + i + "salt";
             keys.add(key);
@@ -316,7 +316,7 @@ public class DefaultOneShotMetricaConfigTest extends CommonTest {
     public void testDefaultConfigContainsErrorEnvironmentInAddingOrder() {
         final int CAPACITY = 50;
         ArrayList<String> keys = new ArrayList<String>(CAPACITY);
-        DefaultOneShotMetricaConfig config = new DefaultOneShotMetricaConfig();
+        PreActivationConfigurator config = new PreActivationConfigurator();
         for (int i = 0; i < CAPACITY; i++) {
             String key = "key" + i + "salt";
             keys.add(key);
@@ -330,7 +330,7 @@ public class DefaultOneShotMetricaConfigTest extends CommonTest {
         final int BEFORE_ACTIVATION = 50;
         final int AFTER_ACTIVATION = 50;
         ArrayList<String> keys = new ArrayList<String>(BEFORE_ACTIVATION + AFTER_ACTIVATION);
-        DefaultOneShotMetricaConfig defaultConfig = new DefaultOneShotMetricaConfig();
+        PreActivationConfigurator defaultConfig = new PreActivationConfigurator();
         for (int i = 0; i < BEFORE_ACTIVATION; i++) {
             String key = "key" + i + "salt";
             keys.add(key);
@@ -350,7 +350,7 @@ public class DefaultOneShotMetricaConfigTest extends CommonTest {
         final int BEFORE_ACTIVATION = 50;
         final int AFTER_ACTIVATION = 50;
         ArrayList<String> keys = new ArrayList<String>(BEFORE_ACTIVATION + AFTER_ACTIVATION);
-        DefaultOneShotMetricaConfig defaultConfig = new DefaultOneShotMetricaConfig();
+        PreActivationConfigurator defaultConfig = new PreActivationConfigurator();
         for (int i = 0; i < BEFORE_ACTIVATION; i++) {
             String key = "key" + i + "salt";
             keys.add(key);
@@ -367,7 +367,7 @@ public class DefaultOneShotMetricaConfigTest extends CommonTest {
 
     @Test
     public void setReportsHandler() {
-        DefaultOneShotMetricaConfig config = new DefaultOneShotMetricaConfig();
+        PreActivationConfigurator config = new PreActivationConfigurator();
         config.setAdvIdentifiersTracking(true, true);
         config.setLocationTracking(false);
         config.setDataSendingEnabled(false);
@@ -377,7 +377,7 @@ public class DefaultOneShotMetricaConfigTest extends CommonTest {
 
     @Test
     public void testProxyLocationTracking() {
-        DefaultOneShotMetricaConfig config = new DefaultOneShotMetricaConfig();
+        PreActivationConfigurator config = new PreActivationConfigurator();
         config.setReportsHandler(mReportsHandler);
         config.setLocationTracking(true);
         verify(mReportsHandler).updatePreActivationConfig(true, null, null, false);
@@ -385,7 +385,7 @@ public class DefaultOneShotMetricaConfigTest extends CommonTest {
 
     @Test
     public void proxyDataSendingEnabled() {
-        DefaultOneShotMetricaConfig config = new DefaultOneShotMetricaConfig();
+        PreActivationConfigurator config = new PreActivationConfigurator();
         config.setReportsHandler(mReportsHandler);
         config.setDataSendingEnabled(true);
         verify(mReportsHandler).updatePreActivationConfig(null, true, null, false);
@@ -393,7 +393,7 @@ public class DefaultOneShotMetricaConfigTest extends CommonTest {
 
     @Test
     public void proxyAdvIdentifiersTracking() {
-        DefaultOneShotMetricaConfig config = new DefaultOneShotMetricaConfig();
+        PreActivationConfigurator config = new PreActivationConfigurator();
         config.setReportsHandler(mReportsHandler);
         config.setAdvIdentifiersTracking(true, true);
         verify(mReportsHandler).updatePreActivationConfig(null, null, true, true);
@@ -402,7 +402,7 @@ public class DefaultOneShotMetricaConfigTest extends CommonTest {
     @Test
     public void proxyLibraryAdapterCustomHosts() {
         List<String> customHosts = Collections.singletonList("host1");
-        DefaultOneShotMetricaConfig config = new DefaultOneShotMetricaConfig();
+        PreActivationConfigurator config = new PreActivationConfigurator();
         config.setReportsHandler(mReportsHandler);
         config.setLibraryAdapterCustomHosts(customHosts);
         verify(mReportsHandler).setLibraryAdapterCustomHosts(customHosts);
@@ -411,7 +411,7 @@ public class DefaultOneShotMetricaConfigTest extends CommonTest {
     @Test
     public void setLibraryAdapterCustomHostsBeforeReportsHandlerAppliesOnSetReportsHandler() {
         List<String> customHosts = Collections.singletonList("host1");
-        DefaultOneShotMetricaConfig config = new DefaultOneShotMetricaConfig();
+        PreActivationConfigurator config = new PreActivationConfigurator();
         config.setLibraryAdapterCustomHosts(customHosts);
         config.setReportsHandler(mReportsHandler);
         verify(mReportsHandler).setLibraryAdapterCustomHosts(customHosts);
@@ -419,7 +419,7 @@ public class DefaultOneShotMetricaConfigTest extends CommonTest {
 
     @Test
     public void setNullLibraryAdapterCustomHostsBeforeReportsHandlerIsNotApplied() {
-        DefaultOneShotMetricaConfig config = new DefaultOneShotMetricaConfig();
+        PreActivationConfigurator config = new PreActivationConfigurator();
         config.setLibraryAdapterCustomHosts(Collections.singletonList("host1"));
         config.setLibraryAdapterCustomHosts(null);
         config.setReportsHandler(mReportsHandler);
@@ -430,7 +430,7 @@ public class DefaultOneShotMetricaConfigTest extends CommonTest {
     public void addAutoCollectedDataSubscriber() {
         String first = "first";
         String second = "second";
-        DefaultOneShotMetricaConfig config = new DefaultOneShotMetricaConfig();
+        PreActivationConfigurator config = new PreActivationConfigurator();
         config.addAutoCollectedDataSubscriber(first);
         config.addAutoCollectedDataSubscriber(second);
         assertThat(config.autoCollectedDataSubscribers).containsExactly(first, second);
@@ -439,7 +439,7 @@ public class DefaultOneShotMetricaConfigTest extends CommonTest {
 
     @Test
     public void configExtension() {
-        DefaultOneShotMetricaConfig config = new DefaultOneShotMetricaConfig();
+        PreActivationConfigurator config = new PreActivationConfigurator();
         String subscriber = "subscriber";
         config.addAutoCollectedDataSubscriber(subscriber);
         config.clearAppEnvironment();
@@ -451,7 +451,7 @@ public class DefaultOneShotMetricaConfigTest extends CommonTest {
 
     @Test
     public void configExtensionForDefault() {
-        Assertions.INSTANCE.ObjectPropertyAssertions(new DefaultOneShotMetricaConfig().configExtension())
+        Assertions.INSTANCE.ObjectPropertyAssertions(new PreActivationConfigurator().configExtension())
             .checkField("autoCollectedDataSubscribers", new ArrayList<String>())
             .checkField("needClearEnvironment", false)
             .checkAll();
@@ -459,7 +459,7 @@ public class DefaultOneShotMetricaConfigTest extends CommonTest {
 
     @Test
     public void mergeWithAnonymousConfigAppliesStoredUserProfileId() {
-        DefaultOneShotMetricaConfig config = new DefaultOneShotMetricaConfig();
+        PreActivationConfigurator config = new PreActivationConfigurator();
         config.setUserProfileID("stored_profile_id");
         AppMetricaConfig anonymousConfig = AppMetricaConfig.newConfigBuilder(TestsData.UUID_API_KEY).build();
 
@@ -470,7 +470,7 @@ public class DefaultOneShotMetricaConfigTest extends CommonTest {
 
     @Test
     public void mergeWithAnonymousConfigDoesNotOverrideUserProfileIdIfSetInConfig() {
-        DefaultOneShotMetricaConfig config = new DefaultOneShotMetricaConfig();
+        PreActivationConfigurator config = new PreActivationConfigurator();
         config.setUserProfileID("stored_profile_id");
         AppMetricaConfig anonymousConfig = AppMetricaConfig.newConfigBuilder(TestsData.UUID_API_KEY)
             .withUserProfileID("config_profile_id")
@@ -483,7 +483,7 @@ public class DefaultOneShotMetricaConfigTest extends CommonTest {
 
     @Test
     public void mergeWithAnonymousConfigAppliesStoredLocation() {
-        DefaultOneShotMetricaConfig config = new DefaultOneShotMetricaConfig();
+        PreActivationConfigurator config = new PreActivationConfigurator();
         Location location = MockProvider.mockedLocation(1.0, 2.0);
         config.setLocation(location);
         AppMetricaConfig anonymousConfig = AppMetricaConfig.newConfigBuilder(TestsData.UUID_API_KEY).build();
@@ -495,7 +495,7 @@ public class DefaultOneShotMetricaConfigTest extends CommonTest {
 
     @Test
     public void mergeWithAnonymousConfigAppliesStoredLocationTracking() {
-        DefaultOneShotMetricaConfig config = new DefaultOneShotMetricaConfig();
+        PreActivationConfigurator config = new PreActivationConfigurator();
         config.setLocationTracking(false);
         AppMetricaConfig anonymousConfig = AppMetricaConfig.newConfigBuilder(TestsData.UUID_API_KEY).build();
 
@@ -506,7 +506,7 @@ public class DefaultOneShotMetricaConfigTest extends CommonTest {
 
     @Test
     public void mergeWithAnonymousConfigAppliesStoredDataSendingEnabled() {
-        DefaultOneShotMetricaConfig config = new DefaultOneShotMetricaConfig();
+        PreActivationConfigurator config = new PreActivationConfigurator();
         config.setDataSendingEnabled(false);
         AppMetricaConfig anonymousConfig = AppMetricaConfig.newConfigBuilder(TestsData.UUID_API_KEY).build();
 
@@ -517,7 +517,7 @@ public class DefaultOneShotMetricaConfigTest extends CommonTest {
 
     @Test
     public void mergeWithAnonymousConfigAppliesStoredAdvIdentifiersTracking() {
-        DefaultOneShotMetricaConfig config = new DefaultOneShotMetricaConfig();
+        PreActivationConfigurator config = new PreActivationConfigurator();
         config.setAdvIdentifiersTracking(false, false);
         AppMetricaConfig anonymousConfig = AppMetricaConfig.newConfigBuilder(TestsData.UUID_API_KEY).build();
 
@@ -528,7 +528,7 @@ public class DefaultOneShotMetricaConfigTest extends CommonTest {
 
     @Test
     public void mergeWithAnonymousConfigAppliesStoredAppEnvironment() {
-        DefaultOneShotMetricaConfig config = new DefaultOneShotMetricaConfig();
+        PreActivationConfigurator config = new PreActivationConfigurator();
         config.putAppEnvironmentValue("key1", "value1");
         AppMetricaConfig anonymousConfig = AppMetricaConfig.newConfigBuilder(TestsData.UUID_API_KEY).build();
 
@@ -540,7 +540,7 @@ public class DefaultOneShotMetricaConfigTest extends CommonTest {
 
     @Test
     public void mergeWithAnonymousConfigAppliesStoredErrorEnvironment() {
-        DefaultOneShotMetricaConfig config = new DefaultOneShotMetricaConfig();
+        PreActivationConfigurator config = new PreActivationConfigurator();
         config.putErrorEnvironmentValue("ekey1", "evalue1");
         AppMetricaConfig anonymousConfig = AppMetricaConfig.newConfigBuilder(TestsData.UUID_API_KEY).build();
 
@@ -552,7 +552,7 @@ public class DefaultOneShotMetricaConfigTest extends CommonTest {
 
     @Test
     public void mergeWithAnonymousConfigIsNonConsuming() {
-        DefaultOneShotMetricaConfig config = new DefaultOneShotMetricaConfig();
+        PreActivationConfigurator config = new PreActivationConfigurator();
         config.setUserProfileID("profile_id");
         AppMetricaConfig anonymousConfig = AppMetricaConfig.newConfigBuilder(TestsData.UUID_API_KEY).build();
 

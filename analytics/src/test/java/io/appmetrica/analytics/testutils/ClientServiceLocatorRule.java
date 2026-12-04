@@ -11,9 +11,9 @@ import io.appmetrica.analytics.impl.AppMetricaServiceDelayHandler;
 import io.appmetrica.analytics.impl.ClientConfigSerializer;
 import io.appmetrica.analytics.impl.ClientServiceLocator;
 import io.appmetrica.analytics.impl.ContextAppearedListener;
-import io.appmetrica.analytics.impl.DefaultOneShotMetricaConfig;
 import io.appmetrica.analytics.impl.ErrorEnvironment;
 import io.appmetrica.analytics.impl.ExtraMetaInfoRetriever;
+import io.appmetrica.analytics.impl.PreActivationConfigurator;
 import io.appmetrica.analytics.impl.ScreenInfoRetriever;
 import io.appmetrica.analytics.impl.SessionsTrackingManager;
 import io.appmetrica.analytics.impl.client.connection.ServiceDescriptionProvider;
@@ -40,7 +40,7 @@ import static org.mockito.Mockito.when;
 public class ClientServiceLocatorRule extends ExternalResource {
 
     public ClientExecutorProvider clientExecutorProvider;
-    public DefaultOneShotMetricaConfig mDefaultOneShotMetricaConfig;
+    public PreActivationConfigurator mPreActivationConfigurator;
     public CurrentProcessDetector currentProcessDetector;
     public ProcessNameProvider processNameProvider;
     public AppMetricaServiceProcessDetector appMetricaServiceProcessDetector;
@@ -74,7 +74,7 @@ public class ClientServiceLocatorRule extends ExternalResource {
     @Override
     public void before() {
         clientExecutorProvider = mock(ClientExecutorProvider.class);
-        mDefaultOneShotMetricaConfig = mock(DefaultOneShotMetricaConfig.class);
+        mPreActivationConfigurator = mock(PreActivationConfigurator.class);
         currentProcessDetector =  mock(CurrentProcessDetector.class);
         processNameProvider = mock(ProcessNameProvider.class);
         appMetricaServiceProcessDetector = mock(AppMetricaServiceProcessDetector.class);
@@ -101,7 +101,7 @@ public class ClientServiceLocatorRule extends ExternalResource {
         serviceDescriptionProvider = mock(ServiceDescriptionProvider.class);
         startupParams = mock(StartupParams.class);
         when(instance.getClientExecutorProvider()).thenReturn(clientExecutorProvider);
-        when(instance.getDefaultOneShotConfig()).thenReturn(mDefaultOneShotMetricaConfig);
+        when(instance.getPreActivationConfigurator()).thenReturn(mPreActivationConfigurator);
         when(instance.getErrorEnvironment()).thenReturn(new ErrorEnvironment());
         when(instance.getCurrentProcessDetector()).thenReturn(currentProcessDetector);
         when(instance.getProcessNameProvider()).thenReturn(processNameProvider);

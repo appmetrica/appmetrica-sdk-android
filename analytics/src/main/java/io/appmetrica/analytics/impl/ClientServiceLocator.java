@@ -53,7 +53,7 @@ public class ClientServiceLocator {
     @NonNull
     private final CurrentProcessDetector currentProcessDetector;
     @NonNull
-    private final DefaultOneShotMetricaConfig defaultOneShotConfig;
+    private final PreActivationConfigurator preActivationConfigurator;
     @NonNull
     private final ErrorEnvironment errorEnvironment = new ErrorEnvironment();
     @NonNull
@@ -131,7 +131,7 @@ public class ClientServiceLocator {
     ) {
         this(
             currentProcessDetector,
-            new DefaultOneShotMetricaConfig(),
+            new PreActivationConfigurator(),
             clientExecutorProvider,
             activityAppearedListener,
             new AppMetricaServiceDelayHandler(currentProcessDetector),
@@ -149,7 +149,7 @@ public class ClientServiceLocator {
     @VisibleForTesting
     ClientServiceLocator(
         @NonNull CurrentProcessDetector currentProcessDetector,
-        @NonNull DefaultOneShotMetricaConfig defaultOneShotMetricaConfig,
+        @NonNull PreActivationConfigurator preActivationConfigurator,
         @NonNull ClientExecutorProvider clientExecutorProvider,
         @NonNull ActivityAppearedListener activityAppearedListener,
         @NonNull AppMetricaServiceDelayHandler appMetricaServiceDelayHandler,
@@ -160,7 +160,7 @@ public class ClientServiceLocator {
         @NonNull AppMetricaCoreComponentsProvider appMetricaCoreComponentsProvider
     ) {
         this.currentProcessDetector = currentProcessDetector;
-        this.defaultOneShotConfig = defaultOneShotMetricaConfig;
+        this.preActivationConfigurator = preActivationConfigurator;
         this.clientExecutorProvider = clientExecutorProvider;
         this.activityAppearedListener = activityAppearedListener;
         this.appMetricaServiceDelayHandler = appMetricaServiceDelayHandler;
@@ -187,8 +187,8 @@ public class ClientServiceLocator {
     }
 
     @NonNull
-    public DefaultOneShotMetricaConfig getDefaultOneShotConfig() {
-        return defaultOneShotConfig;
+    public PreActivationConfigurator getPreActivationConfigurator() {
+        return preActivationConfigurator;
     }
 
     @NonNull

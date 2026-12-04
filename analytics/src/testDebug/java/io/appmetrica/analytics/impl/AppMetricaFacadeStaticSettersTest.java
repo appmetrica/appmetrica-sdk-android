@@ -74,7 +74,7 @@ public class AppMetricaFacadeStaticSettersTest extends CommonTest {
         Location location = mock(Location.class);
         setUpNoInstance();
         AppMetricaFacade.setLocation(location);
-        verify(clientServiceLocatorRule.mDefaultOneShotMetricaConfig).setLocation(location);
+        verify(clientServiceLocatorRule.mPreActivationConfigurator).setLocation(location);
     }
 
     @Test
@@ -82,7 +82,7 @@ public class AppMetricaFacadeStaticSettersTest extends CommonTest {
         Location location = mock(Location.class);
         setUpFutureNotDone();
         AppMetricaFacade.setLocation(location);
-        verify(clientServiceLocatorRule.mDefaultOneShotMetricaConfig).setLocation(location);
+        verify(clientServiceLocatorRule.mPreActivationConfigurator).setLocation(location);
     }
 
     @Test
@@ -90,7 +90,7 @@ public class AppMetricaFacadeStaticSettersTest extends CommonTest {
         Location location = mock(Location.class);
         setUpNoMainReporter();
         AppMetricaFacade.setLocation(location);
-        verify(clientServiceLocatorRule.mDefaultOneShotMetricaConfig).setLocation(location);
+        verify(clientServiceLocatorRule.mPreActivationConfigurator).setLocation(location);
     }
 
     @Test
@@ -106,7 +106,7 @@ public class AppMetricaFacadeStaticSettersTest extends CommonTest {
         boolean value = new Random().nextBoolean();
         setUpNoInstance();
         AppMetricaFacade.setLocationTracking(value);
-        verify(clientServiceLocatorRule.mDefaultOneShotMetricaConfig).setLocationTracking(value);
+        verify(clientServiceLocatorRule.mPreActivationConfigurator).setLocationTracking(value);
     }
 
     @Test
@@ -114,7 +114,7 @@ public class AppMetricaFacadeStaticSettersTest extends CommonTest {
         boolean value = new Random().nextBoolean();
         setUpFutureNotDone();
         AppMetricaFacade.setLocationTracking(value);
-        verify(clientServiceLocatorRule.mDefaultOneShotMetricaConfig).setLocationTracking(value);
+        verify(clientServiceLocatorRule.mPreActivationConfigurator).setLocationTracking(value);
     }
 
     @Test
@@ -122,7 +122,7 @@ public class AppMetricaFacadeStaticSettersTest extends CommonTest {
         boolean value = new Random().nextBoolean();
         setUpNoMainReporter();
         AppMetricaFacade.setLocationTracking(value);
-        verify(clientServiceLocatorRule.mDefaultOneShotMetricaConfig).setLocationTracking(value);
+        verify(clientServiceLocatorRule.mPreActivationConfigurator).setLocationTracking(value);
     }
 
     @Test
@@ -137,21 +137,21 @@ public class AppMetricaFacadeStaticSettersTest extends CommonTest {
     public void setAdvIdentifiersTrackingNoInstance() {
         setUpNoInstance();
         AppMetricaFacade.setAdvIdentifiersTracking(true);
-        verify(clientServiceLocatorRule.mDefaultOneShotMetricaConfig).setAdvIdentifiersTracking(true, true);
+        verify(clientServiceLocatorRule.mPreActivationConfigurator).setAdvIdentifiersTracking(true, true);
     }
 
     @Test
     public void setAdvIdentifiersTrackingFutureNotDone() {
         setUpFutureNotDone();
         AppMetricaFacade.setAdvIdentifiersTracking(true);
-        verify(clientServiceLocatorRule.mDefaultOneShotMetricaConfig).setAdvIdentifiersTracking(true, true);
+        verify(clientServiceLocatorRule.mPreActivationConfigurator).setAdvIdentifiersTracking(true, true);
     }
 
     @Test
     public void setAdvIdentifiersTrackingNoMainReporter() {
         setUpNoMainReporter();
         AppMetricaFacade.setAdvIdentifiersTracking(true);
-        verify(clientServiceLocatorRule.mDefaultOneShotMetricaConfig).setAdvIdentifiersTracking(true, true);
+        verify(clientServiceLocatorRule.mPreActivationConfigurator).setAdvIdentifiersTracking(true, true);
     }
 
     @Test
@@ -166,7 +166,7 @@ public class AppMetricaFacadeStaticSettersTest extends CommonTest {
         boolean value = new Random().nextBoolean();
         setUpNoInstance();
         AppMetricaFacade.setDataSendingEnabled(value);
-        verify(clientServiceLocatorRule.mDefaultOneShotMetricaConfig).setDataSendingEnabled(value);
+        verify(clientServiceLocatorRule.mPreActivationConfigurator).setDataSendingEnabled(value);
     }
 
     @Test
@@ -174,7 +174,7 @@ public class AppMetricaFacadeStaticSettersTest extends CommonTest {
         boolean value = new Random().nextBoolean();
         setUpFutureNotDone();
         AppMetricaFacade.setDataSendingEnabled(value);
-        verify(clientServiceLocatorRule.mDefaultOneShotMetricaConfig).setDataSendingEnabled(value);
+        verify(clientServiceLocatorRule.mPreActivationConfigurator).setDataSendingEnabled(value);
     }
 
     @Test
@@ -182,7 +182,7 @@ public class AppMetricaFacadeStaticSettersTest extends CommonTest {
         boolean value = new Random().nextBoolean();
         setUpNoMainReporter();
         AppMetricaFacade.setDataSendingEnabled(value);
-        verify(clientServiceLocatorRule.mDefaultOneShotMetricaConfig).setDataSendingEnabled(value);
+        verify(clientServiceLocatorRule.mPreActivationConfigurator).setDataSendingEnabled(value);
     }
 
     @Test
@@ -199,7 +199,7 @@ public class AppMetricaFacadeStaticSettersTest extends CommonTest {
         final String value = "value";
         setUpNoInstance();
         AppMetricaFacade.putErrorEnvironmentValue(key, value);
-        verify(clientServiceLocatorRule.mDefaultOneShotMetricaConfig).putErrorEnvironmentValue(key, value);
+        verify(clientServiceLocatorRule.mPreActivationConfigurator).putErrorEnvironmentValue(key, value);
     }
 
     @Test
@@ -208,7 +208,7 @@ public class AppMetricaFacadeStaticSettersTest extends CommonTest {
         final String value = "value";
         setUpFutureNotDone();
         AppMetricaFacade.putErrorEnvironmentValue(key, value);
-        verify(clientServiceLocatorRule.mDefaultOneShotMetricaConfig).putErrorEnvironmentValue(key, value);
+        verify(clientServiceLocatorRule.mPreActivationConfigurator).putErrorEnvironmentValue(key, value);
     }
 
     @Test
@@ -217,7 +217,7 @@ public class AppMetricaFacadeStaticSettersTest extends CommonTest {
         final String value = "value";
         setUpNoMainReporter();
         AppMetricaFacade.putErrorEnvironmentValue(key, value);
-        verify(clientServiceLocatorRule.mDefaultOneShotMetricaConfig).putErrorEnvironmentValue(key, value);
+        verify(clientServiceLocatorRule.mPreActivationConfigurator).putErrorEnvironmentValue(key, value);
     }
 
     @Test
@@ -235,7 +235,7 @@ public class AppMetricaFacadeStaticSettersTest extends CommonTest {
         final String value = "value";
         setUpNoInstance();
         AppMetricaFacade.putAppEnvironmentValue(key, value);
-        verify(clientServiceLocatorRule.mDefaultOneShotMetricaConfig).putAppEnvironmentValue(key, value);
+        verify(clientServiceLocatorRule.mPreActivationConfigurator).putAppEnvironmentValue(key, value);
     }
 
     @Test
@@ -244,7 +244,7 @@ public class AppMetricaFacadeStaticSettersTest extends CommonTest {
         final String value = "value";
         setUpFutureNotDone();
         AppMetricaFacade.putAppEnvironmentValue(key, value);
-        verify(clientServiceLocatorRule.mDefaultOneShotMetricaConfig).putAppEnvironmentValue(key, value);
+        verify(clientServiceLocatorRule.mPreActivationConfigurator).putAppEnvironmentValue(key, value);
     }
 
     @Test
@@ -253,7 +253,7 @@ public class AppMetricaFacadeStaticSettersTest extends CommonTest {
         final String value = "value";
         setUpNoMainReporter();
         AppMetricaFacade.putAppEnvironmentValue(key, value);
-        verify(clientServiceLocatorRule.mDefaultOneShotMetricaConfig).putAppEnvironmentValue(key, value);
+        verify(clientServiceLocatorRule.mPreActivationConfigurator).putAppEnvironmentValue(key, value);
     }
 
     @Test
@@ -269,21 +269,21 @@ public class AppMetricaFacadeStaticSettersTest extends CommonTest {
     public void clearAppEnvironmentNoInstance() {
         setUpNoInstance();
         AppMetricaFacade.clearAppEnvironment();
-        verify(clientServiceLocatorRule.mDefaultOneShotMetricaConfig).clearAppEnvironment();
+        verify(clientServiceLocatorRule.mPreActivationConfigurator).clearAppEnvironment();
     }
 
     @Test
     public void clearAppEnvironmentFutureNotDone() {
         setUpFutureNotDone();
         AppMetricaFacade.clearAppEnvironment();
-        verify(clientServiceLocatorRule.mDefaultOneShotMetricaConfig).clearAppEnvironment();
+        verify(clientServiceLocatorRule.mPreActivationConfigurator).clearAppEnvironment();
     }
 
     @Test
     public void clearAppEnvironmentNoMainReporter() {
         setUpNoMainReporter();
         AppMetricaFacade.clearAppEnvironment();
-        verify(clientServiceLocatorRule.mDefaultOneShotMetricaConfig).clearAppEnvironment();
+        verify(clientServiceLocatorRule.mPreActivationConfigurator).clearAppEnvironment();
     }
 
     @Test
@@ -297,21 +297,21 @@ public class AppMetricaFacadeStaticSettersTest extends CommonTest {
     public void clearErrorEnvironmentNoInstance() {
         setUpNoInstance();
         AppMetricaFacade.clearErrorEnvironment();
-        verify(clientServiceLocatorRule.mDefaultOneShotMetricaConfig).clearErrorEnvironment();
+        verify(clientServiceLocatorRule.mPreActivationConfigurator).clearErrorEnvironment();
     }
 
     @Test
     public void clearErrorEnvironmentFutureNotDone() {
         setUpFutureNotDone();
         AppMetricaFacade.clearErrorEnvironment();
-        verify(clientServiceLocatorRule.mDefaultOneShotMetricaConfig).clearErrorEnvironment();
+        verify(clientServiceLocatorRule.mPreActivationConfigurator).clearErrorEnvironment();
     }
 
     @Test
     public void clearErrorEnvironmentNoMainReporter() {
         setUpNoMainReporter();
         AppMetricaFacade.clearErrorEnvironment();
-        verify(clientServiceLocatorRule.mDefaultOneShotMetricaConfig).clearErrorEnvironment();
+        verify(clientServiceLocatorRule.mPreActivationConfigurator).clearErrorEnvironment();
     }
 
     @Test
@@ -326,7 +326,7 @@ public class AppMetricaFacadeStaticSettersTest extends CommonTest {
         String userProfileID = "user_profile_id";
         setUpNoInstance();
         AppMetricaFacade.setUserProfileID(userProfileID);
-        verify(clientServiceLocatorRule.mDefaultOneShotMetricaConfig).setUserProfileID(userProfileID);
+        verify(clientServiceLocatorRule.mPreActivationConfigurator).setUserProfileID(userProfileID);
     }
 
     @Test
@@ -334,7 +334,7 @@ public class AppMetricaFacadeStaticSettersTest extends CommonTest {
         String userProfileID = "user_profile_id";
         setUpFutureNotDone();
         AppMetricaFacade.setUserProfileID(userProfileID);
-        verify(clientServiceLocatorRule.mDefaultOneShotMetricaConfig).setUserProfileID(userProfileID);
+        verify(clientServiceLocatorRule.mPreActivationConfigurator).setUserProfileID(userProfileID);
     }
 
     @Test
@@ -342,7 +342,7 @@ public class AppMetricaFacadeStaticSettersTest extends CommonTest {
         String userProfileID = "user_profile_id";
         setUpNoMainReporter();
         AppMetricaFacade.setUserProfileID(userProfileID);
-        verify(clientServiceLocatorRule.mDefaultOneShotMetricaConfig).setUserProfileID(userProfileID);
+        verify(clientServiceLocatorRule.mPreActivationConfigurator).setUserProfileID(userProfileID);
     }
 
     @Test
@@ -358,7 +358,7 @@ public class AppMetricaFacadeStaticSettersTest extends CommonTest {
         String subscriber = "subscriber";
         setUpNoInstance();
         AppMetricaFacade.addAutoCollectedDataSubscriber(subscriber);
-        verify(clientServiceLocatorRule.mDefaultOneShotMetricaConfig).addAutoCollectedDataSubscriber(subscriber);
+        verify(clientServiceLocatorRule.mPreActivationConfigurator).addAutoCollectedDataSubscriber(subscriber);
     }
 
     @Test
@@ -366,7 +366,7 @@ public class AppMetricaFacadeStaticSettersTest extends CommonTest {
         String subscriber = "subscriber";
         setUpFutureNotDone();
         AppMetricaFacade.addAutoCollectedDataSubscriber(subscriber);
-        verify(clientServiceLocatorRule.mDefaultOneShotMetricaConfig).addAutoCollectedDataSubscriber(subscriber);
+        verify(clientServiceLocatorRule.mPreActivationConfigurator).addAutoCollectedDataSubscriber(subscriber);
     }
 
     @Test
@@ -374,7 +374,7 @@ public class AppMetricaFacadeStaticSettersTest extends CommonTest {
         String subscriber = "subscriber";
         setUpNoMainReporter();
         AppMetricaFacade.addAutoCollectedDataSubscriber(subscriber);
-        verify(clientServiceLocatorRule.mDefaultOneShotMetricaConfig).addAutoCollectedDataSubscriber(subscriber);
+        verify(clientServiceLocatorRule.mPreActivationConfigurator).addAutoCollectedDataSubscriber(subscriber);
     }
 
     @Test

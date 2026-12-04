@@ -14,13 +14,13 @@ import java.util.Map;
 import static io.appmetrica.analytics.impl.Utils.isFieldSet;
 
 /**
- * Config with values which will be used for metrica initialization,
- * in case if there are no such values in user config. This object lives according to one-shot
- * strategy. After merging with another config, default configuration will reset it state forever.
+ * Collects settings for AppMetrica activation. A merge for anonymous activation retains these settings.
+ * The first ordinary merge consumes the pending AppMetricaConfig overrides.
+ * Registered data subscribers remain available through the config extension.
  */
-public class DefaultOneShotMetricaConfig implements MetricaConfigurator {
+public class PreActivationConfigurator implements MetricaConfigurator {
 
-    private static final String TAG = "[DefaultOneShotMetricaConfig]";
+    private static final String TAG = "[PreActivationConfigurator]";
 
     private Location location;
     private Boolean locationTrackingEnabled;

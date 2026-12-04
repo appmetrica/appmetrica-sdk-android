@@ -25,9 +25,9 @@ import io.appmetrica.analytics.ecommerce.ECommerceEvent
 import io.appmetrica.analytics.impl.ActivityLifecycleManager
 import io.appmetrica.analytics.impl.AppMetricaFacade
 import io.appmetrica.analytics.impl.ClientServiceLocator
-import io.appmetrica.analytics.impl.DefaultOneShotMetricaConfig
 import io.appmetrica.analytics.impl.MainReporter
 import io.appmetrica.analytics.impl.MainReporterApiConsumerProvider
+import io.appmetrica.analytics.impl.PreActivationConfigurator
 import io.appmetrica.analytics.impl.SessionsTrackingManager
 import io.appmetrica.analytics.impl.TestsData
 import io.appmetrica.analytics.impl.WebViewJsInterfaceHandler
@@ -82,7 +82,7 @@ internal class AppMetricaProxyTest : CommonTest() {
     private val applicationContext: Context = mock()
     private val throwable: Throwable = mock()
     private val synchronousStageExecutor: SynchronousStageExecutor = mock()
-    private val defaultOneShotMetricaConfig: DefaultOneShotMetricaConfig = mock()
+    private val preActivationConfigurator: PreActivationConfigurator = mock()
     private val eCommerceEvent: ECommerceEvent = mock()
     private val webViewJsInterfaceHandler: WebViewJsInterfaceHandler = mock()
     private val silentActivationValidator: SilentActivationValidator = mock()
@@ -122,7 +122,7 @@ internal class AppMetricaProxyTest : CommonTest() {
     fun activate() {
         val config: AppMetricaConfig = mock()
         val mergedConfig: AppMetricaConfig = mock()
-        whenever(defaultOneShotMetricaConfig.mergeWithUserConfig(config)).thenReturn(mergedConfig)
+        whenever(preActivationConfigurator.mergeWithUserConfig(config)).thenReturn(mergedConfig)
         proxy.activate(context, config)
         val order = inOrder(barrier, synchronousStageExecutor, provider)
         order.verify(barrier).activate(context, config)
@@ -141,19 +141,19 @@ internal class AppMetricaProxyTest : CommonTest() {
         whenever(executorProvider.defaultExecutor).thenReturn(replacementExecutor)
         val config: AppMetricaConfig = mock()
         val mergedConfig: AppMetricaConfig = mock()
-        whenever(defaultOneShotMetricaConfig.mergeWithUserConfig(config)).thenReturn(mergedConfig)
+        whenever(preActivationConfigurator.mergeWithUserConfig(config)).thenReturn(mergedConfig)
 
         proxy.activate(context, config)
 
         val runnableCaptor = argumentCaptor<Runnable>()
         verify(initialExecutor).post(runnableCaptor.capture())
         verify(replacementExecutor, never()).post(any())
-        verify(defaultOneShotMetricaConfig, never()).mergeWithUserConfig(any())
+        verify(preActivationConfigurator, never()).mergeWithUserConfig(any())
         verify(impl, never()).activateFull(any<AppMetricaConfig>())
 
         runnableCaptor.firstValue.run()
 
-        verify(defaultOneShotMetricaConfig).mergeWithUserConfig(config)
+        verify(preActivationConfigurator).mergeWithUserConfig(config)
         verify(impl).activateFull(mergedConfig)
     }
 
@@ -170,7 +170,7 @@ internal class AppMetricaProxyTest : CommonTest() {
             val config: AppMetricaConfig = mock()
             val mergedConfig: AppMetricaConfig = mock()
             val facade: AppMetricaFacade = mock()
-            whenever(defaultOneShotMetricaConfig.mergeWithUserConfig(config)).thenReturn(mergedConfig)
+            whenever(preActivationConfigurator.mergeWithUserConfig(config)).thenReturn(mergedConfig)
             whenever(provider.getInitializedImpl(applicationContext)).thenReturn(facade)
             doThrow(failure).whenever(facade).activateFull(mergedConfig)
 
@@ -382,7 +382,7 @@ internal class AppMetricaProxyTest : CommonTest() {
         val config: AppMetricaConfig = mock()
         val mergedConfig: AppMetricaConfig = mock()
         val logger: PublicLogger = mock()
-        whenever(defaultOneShotMetricaConfig.mergeWithUserConfig(config)).thenReturn(mergedConfig)
+        whenever(preActivationConfigurator.mergeWithUserConfig(config)).thenReturn(mergedConfig)
         mockStatic(LoggerStorage::class.java).use { storage ->
             whenever(LoggerStorage.getMainPublicOrAnonymousLogger()).thenReturn(logger)
 
@@ -804,7 +804,7 @@ internal class AppMetricaProxyTest : CommonTest() {
         webViewJsInterfaceHandler,
         synchronousStageExecutor,
         reporterProxyStorage,
-        defaultOneShotMetricaConfig,
+        preActivationConfigurator,
         sessionsTrackingManager
     )
 
