@@ -7,14 +7,10 @@ import java.util.concurrent.TimeUnit
 internal class SessionFromPastFactory(
     private val componentUnit: ComponentUnit,
     private val sessionIDProvider: SessionIDProvider,
+    private val sessionStorage: SessionStorageImpl,
 ) : ISessionFactory<SessionArguments> {
 
     private val tag = "[SessionFromPastFactory]"
-
-    private val sessionStorage = SessionStorageImpl(
-        componentUnit.componentPreferences,
-        BackgroundSessionFactory.SESSION_TAG
-    )
 
     private val sessionFactoryArguments: SessionFactoryArguments =
         SessionFactoryArguments.newBuilder(SessionType.BACKGROUND)
@@ -34,12 +30,14 @@ internal class SessionFromPastFactory(
 
         val sessionId = sessionIDProvider.getNextSessionId()
 
+        // A session created for a past crash must not receive events from the next app launch.
         sessionStorage.putSessionId(sessionId)
             .putSleepStart(arguments.creationElapsedRealtime)
             .putCreationTime(arguments.creationElapsedRealtime)
             .putCreationCurrentTimeMillis(arguments.creationTimestamp)
             .putReportId(SessionDefaults.INITIAL_REPORT_ID)
             .putAliveReportNeeded(false)
+            .putCrashedSession(true)
             .apply()
 
         componentUnit.dbHelper.newSessionFromPast(
@@ -57,6 +55,7 @@ internal class SessionFromPastFactory(
             .withId(sessionStorage.sessionId)
             .withSleepStart(sessionStorage.sleepStart)
             .withLastEventOffset(sessionStorage.lastEventOffset)
+            .withCrashedSession(true)
             .build()
 
         return Session(componentUnit, sessionStorage, internalArguments)

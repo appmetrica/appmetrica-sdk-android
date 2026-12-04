@@ -13,11 +13,12 @@ public class BackgroundSessionFactory extends AbstractSessionFactory {
     public static final String SESSION_TAG = "background";
 
     BackgroundSessionFactory(@NonNull final ComponentUnit component,
-                             @NonNull SessionIDProvider sessionIDProvider) {
+                             @NonNull SessionIDProvider sessionIDProvider,
+                             @NonNull SessionStorageImpl storage) {
         this(
                 component,
                 sessionIDProvider,
-                new SessionStorageImpl(component.getComponentPreferences(), SESSION_TAG),
+                storage,
                 AppMetricaSelfReportFacade.getReporter(),
                 new SystemTimeProvider()
         );

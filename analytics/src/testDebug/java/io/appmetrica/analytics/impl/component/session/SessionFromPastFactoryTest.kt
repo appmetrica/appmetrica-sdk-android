@@ -2,13 +2,10 @@ package io.appmetrica.analytics.impl.component.session
 
 import io.appmetrica.analytics.impl.component.ComponentUnit
 import io.appmetrica.analytics.impl.db.DatabaseHelper
-import io.appmetrica.analytics.impl.db.preferences.PreferencesComponentDbStorage
 import io.appmetrica.analytics.impl.request.ReportRequestConfig
 import io.appmetrica.gradle.testutils.CommonTest
-import io.appmetrica.gradle.testutils.rules.MockedConstructionRule.Companion.constructionRule
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
@@ -22,11 +19,9 @@ internal class SessionFromPastFactoryTest : CommonTest() {
     private val creationElapsedRealtime = 100000L
     private val sessionRequestParams: SessionRequestParams = mock()
 
-    private val componentPreferences: PreferencesComponentDbStorage = mock()
     private val dbHelper: DatabaseHelper = mock()
     private val reportRequestConfig: ReportRequestConfig = mock()
     private val componentUnit: ComponentUnit = mock {
-        on { componentPreferences } doReturn componentPreferences
         on { dbHelper } doReturn dbHelper
         on { freshReportRequestConfig } doReturn reportRequestConfig
     }
@@ -34,16 +29,15 @@ internal class SessionFromPastFactoryTest : CommonTest() {
         on { getNextSessionId() } doReturn sessionFromPastId
     }
 
-    @get:Rule
-    val sessionStorageRule = constructionRule<SessionStorageImpl> { mock ->
-        on { putSessionId(sessionFromPastId) } doReturn mock
-        on { putSleepStart(creationElapsedRealtime) } doReturn mock
-        on { putCreationTime(creationElapsedRealtime) } doReturn mock
-        on { putCreationCurrentTimeMillis(creationTimestamp) } doReturn mock
-        on { putReportId(SessionDefaults.INITIAL_REPORT_ID) } doReturn mock
-        on { putAliveReportNeeded(false) } doReturn mock
+    private val sessionStorage: SessionStorageImpl = mock {
+        on { putSessionId(sessionFromPastId) } doReturn it
+        on { putSleepStart(creationElapsedRealtime) } doReturn it
+        on { putCreationTime(creationElapsedRealtime) } doReturn it
+        on { putCreationCurrentTimeMillis(creationTimestamp) } doReturn it
+        on { putReportId(SessionDefaults.INITIAL_REPORT_ID) } doReturn it
+        on { putAliveReportNeeded(false) } doReturn it
+        on { putCrashedSession(true) } doReturn it
     }
-    private val sessionStorage: SessionStorageImpl by sessionStorageRule
 
     private val arguments = SessionArguments(creationElapsedRealtime, creationTimestamp, sessionRequestParams)
 
@@ -51,13 +45,7 @@ internal class SessionFromPastFactoryTest : CommonTest() {
 
     @Before
     fun setUp() {
-        factory = SessionFromPastFactory(componentUnit, sessionIDProvider)
-    }
-
-    @Test
-    fun `storage constructed with component preferences and background tag`() {
-        assertThat(sessionStorageRule.argumentInterceptor.flatArguments())
-            .containsExactly(componentPreferences, BackgroundSessionFactory.SESSION_TAG)
+        factory = SessionFromPastFactory(componentUnit, sessionIDProvider, sessionStorage)
     }
 
     @Test
@@ -70,6 +58,11 @@ internal class SessionFromPastFactoryTest : CommonTest() {
         val session = factory.create(arguments)
         assertThat(session.type).isEqualTo(SessionType.BACKGROUND)
         assertThat(session.timeoutSeconds).isEqualTo(BackgroundSessionFactory.SESSION_TIMEOUT_SEC)
+    }
+
+    @Test
+    fun `created session is already marked as crashed`() {
+        assertThat(factory.create(arguments).isSessionCrashed).isTrue()
     }
 
     @Test
@@ -90,6 +83,7 @@ internal class SessionFromPastFactoryTest : CommonTest() {
         verify(sessionStorage).putCreationCurrentTimeMillis(creationTimestamp)
         verify(sessionStorage).putReportId(SessionDefaults.INITIAL_REPORT_ID)
         verify(sessionStorage).putAliveReportNeeded(false)
+        verify(sessionStorage).putCrashedSession(true)
         verify(sessionStorage).apply()
     }
 }

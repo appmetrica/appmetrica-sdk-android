@@ -1,6 +1,7 @@
 package io.appmetrica.analytics.impl.component.session;
 
 import android.content.Context;
+import android.os.SystemClock;
 import io.appmetrica.analytics.coreutils.internal.time.TimeProvider;
 import io.appmetrica.analytics.impl.CoreServiceEvent;
 import io.appmetrica.analytics.impl.InternalEvents;
@@ -15,6 +16,9 @@ import io.appmetrica.analytics.impl.utils.ServerTime;
 import io.appmetrica.analytics.logger.appmetrica.internal.PublicLogger;
 import io.appmetrica.gradle.testutils.CommonTest;
 import io.appmetrica.analytics.testutils.GlobalServiceLocatorRule;
+import java.time.Duration;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import org.junit.Before;
 import org.junit.Rule;
@@ -25,10 +29,13 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.shadows.ShadowSystemClock;
 
 import static io.appmetrica.analytics.impl.InternalEvents.EVENT_TYPE_REGULAR;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
@@ -54,6 +61,8 @@ public class SessionManagerTest extends CommonTest {
     private ComponentUnit mComponentUnit;
     @Mock
     private DatabaseHelper mDbHelper;
+    @Mock
+    private SessionRequestParams sessionRequestParams;
     private SessionManagerStateMachine mManager;
     private ISessionFactory mForegroundSessionFactory;
     private ISessionFactory mBackgroundSessionFactory;
@@ -178,6 +187,96 @@ public class SessionManagerTest extends CommonTest {
         verify(dbHelper).newSessionFromPast(INITIAL_SESSION_ID, SessionType.BACKGROUND, TimeUnit.MILLISECONDS.toSeconds(timestamp), sessionRequestParams);
 
         verify(sessionIDProvider).getNextSessionId();
+    }
+
+    @Test
+    public void liveCrashStartsNewSessionAfterFileCrash() {
+        assertLiveCrashStartsNewSessionAfterFileCrash(false);
+    }
+
+    @Test
+    public void liveCrashStartsNewSessionAfterReloadingFileCrashSession() {
+        assertLiveCrashStartsNewSessionAfterFileCrash(true);
+    }
+
+    @Test
+    public void lateFileCrashKeepsActiveBackgroundSession() {
+        SessionManagerStateMachine manager = createManagerWithPersistentSessions();
+        long timestamp = 1_700_000_000_000L;
+        SessionState active = manager.getCurrentSessionState(eventAt(EVENT_TYPE_REGULAR, timestamp));
+
+        SessionState file = manager.peekCurrentSessionState(eventAt(
+            InternalEvents.EVENT_TYPE_EXCEPTION_UNHANDLED_FROM_FILE, timestamp
+        ));
+
+        assertThat(file.getSessionId()).isEqualTo(active.getSessionId());
+        assertThat(manager.getCurrentSessionState(eventAt(EVENT_TYPE_REGULAR, timestamp)).getSessionId())
+            .isEqualTo(active.getSessionId());
+        verify(mDbHelper, never()).newSessionFromPast(anyLong(), any(), anyLong(), any());
+    }
+
+    private void assertLiveCrashStartsNewSessionAfterFileCrash(boolean reload) {
+        SessionManagerStateMachine manager = createManagerWithPersistentSessions();
+        long fileTimestamp = 1_700_000_000_000L;
+        CoreServiceEvent previousCrash = eventAt(InternalEvents.EVENT_TYPE_EXCEPTION_UNHANDLED_PROTOBUF, fileTimestamp);
+        manager.getCurrentSessionState(previousCrash);
+        manager.stopCurrentSessionDueToCrash(previousCrash);
+
+        SessionState file = manager.peekCurrentSessionState(eventAt(
+            InternalEvents.EVENT_TYPE_EXCEPTION_UNHANDLED_FROM_FILE, fileTimestamp
+        ));
+        assertThat(file.getSessionId()).isEqualTo(INITIAL_SESSION_ID + 1);
+        assertThat(file.getReportTime()).isZero();
+        verify(mDbHelper).newSessionFromPast(
+            file.getSessionId(), SessionType.BACKGROUND, TimeUnit.MILLISECONDS.toSeconds(fileTimestamp),
+            sessionRequestParams
+        );
+
+        if (reload) {
+            manager = new SessionManagerStateMachine(
+                mComponentUnit, sessionIDProvider, mock(SessionManagerStateMachine.EventSaver.class)
+            );
+        }
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(35));
+        long liveTimestamp = fileTimestamp + TimeUnit.SECONDS.toMillis(3635);
+        SessionState live = manager.getCurrentSessionState(eventAt(
+            InternalEvents.EVENT_TYPE_EXCEPTION_UNHANDLED_PROTOBUF, liveTimestamp
+        ));
+
+        assertThat(live.getSessionId()).isEqualTo(INITIAL_SESSION_ID + 2);
+        assertThat(live.getReportTime()).isZero();
+        verify(mDbHelper).newSession(
+            live.getSessionId(), SessionType.BACKGROUND, TimeUnit.MILLISECONDS.toSeconds(liveTimestamp)
+        );
+        assertThat(manager.getCurrentSessionState(eventAt(EVENT_TYPE_REGULAR, liveTimestamp)).getSessionId())
+            .isEqualTo(live.getSessionId());
+    }
+
+    private SessionManagerStateMachine createManagerWithPersistentSessions() {
+        PreferencesComponentDbStorage preferences = mComponentUnit.getComponentPreferences();
+        Map<String, String> persistedSessions = new HashMap<>();
+        when(preferences.getSessionParameters(anyString()))
+            .thenAnswer(invocation -> persistedSessions.get(invocation.getArgument(0)));
+        when(preferences.putSessionParameters(anyString(), anyString())).thenAnswer(invocation -> {
+            persistedSessions.put(invocation.getArgument(0), invocation.getArgument(1));
+            return preferences;
+        });
+
+        when(sessionRequestParams.areParamsSameAsInConfig(any())).thenReturn(true);
+        when(mDbHelper.getSessionRequestParams(anyLong(), any())).thenReturn(sessionRequestParams);
+        when(sessionIDProvider.getNextSessionId())
+            .thenReturn(INITIAL_SESSION_ID, INITIAL_SESSION_ID + 1, INITIAL_SESSION_ID + 2, INITIAL_SESSION_ID + 3);
+        return new SessionManagerStateMachine(
+            mComponentUnit, sessionIDProvider, mock(SessionManagerStateMachine.EventSaver.class)
+        );
+    }
+
+    private CoreServiceEvent eventAt(InternalEvents type, long timestamp) {
+        CoreServiceEvent serviceEvent = new CoreServiceEvent();
+        serviceEvent.setType(type.getTypeId());
+        serviceEvent.setCreationTimestamp(timestamp);
+        serviceEvent.setCreationElapsedRealtime(SystemClock.elapsedRealtime());
+        return serviceEvent;
     }
 
     @Test

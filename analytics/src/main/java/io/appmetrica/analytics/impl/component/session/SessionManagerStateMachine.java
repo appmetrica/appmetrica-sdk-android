@@ -49,13 +49,15 @@ public class SessionManagerStateMachine {
     public SessionManagerStateMachine(@NonNull ComponentUnit component,
                                       @NonNull SessionIDProvider sessionIDProvider,
                                       @NonNull EventSaver saver) {
-        this(
-            component,
-            saver,
-            new ForegroundSessionFactory(component, sessionIDProvider),
-            new BackgroundSessionFactory(component, sessionIDProvider),
-            new SessionFromPastFactory(component, sessionIDProvider)
+        mComponent = component;
+        mSaver = saver;
+        mForegroundSessionFactory = new ForegroundSessionFactory(component, sessionIDProvider);
+        // Both factories replace the same background session and must see each other's writes and clears.
+        SessionStorageImpl backgroundStorage = new SessionStorageImpl(
+            component.getComponentPreferences(), BackgroundSessionFactory.SESSION_TAG
         );
+        mBackgroundSessionFactory = new BackgroundSessionFactory(component, sessionIDProvider, backgroundStorage);
+        sessionFromPastFactory = new SessionFromPastFactory(component, sessionIDProvider, backgroundStorage);
     }
 
     @VisibleForTesting
