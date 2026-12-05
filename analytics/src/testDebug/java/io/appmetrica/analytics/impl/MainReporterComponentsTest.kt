@@ -1,6 +1,7 @@
 package io.appmetrica.analytics.impl
 
 import android.content.Context
+import android.os.Handler
 import io.appmetrica.analytics.AppMetricaConfig
 import io.appmetrica.analytics.PreloadInfo
 import io.appmetrica.analytics.coreutils.internal.logger.LoggerStorage
@@ -17,6 +18,7 @@ import io.appmetrica.analytics.internal.CounterConfiguration
 import io.appmetrica.analytics.internal.CounterConfigurationReporterType
 import io.appmetrica.analytics.logger.appmetrica.internal.PublicLogger
 import io.appmetrica.analytics.testutils.ClientServiceLocatorRule
+import io.appmetrica.gradle.androidtestutils.rules.LogRule
 import io.appmetrica.gradle.testutils.CommonTest
 import io.appmetrica.gradle.testutils.rules.MockedConstructionRule.Companion.constructionRule
 import io.appmetrica.gradle.testutils.rules.MockedStaticRule.Companion.on
@@ -24,12 +26,18 @@ import io.appmetrica.gradle.testutils.rules.MockedStaticRule.Companion.staticRul
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.Rule
 import org.junit.Test
+import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import java.util.UUID
 
 internal class MainReporterComponentsTest : CommonTest() {
+
+    @get:Rule
+    val logRule = LogRule()
 
     private val context: Context = mock()
     private val reporterFactoryProvider: IReporterFactoryProvider = mock()
@@ -37,6 +45,20 @@ internal class MainReporterComponentsTest : CommonTest() {
     private val reportsHandler: ReportsHandler = mock()
     private val startupHelper: StartupHelper = mock()
     private val apiKey = UUID.randomUUID().toString()
+    private val configExtension: AppMetricaConfigExtension = mock()
+    private val tasksHandler: Handler = mock()
+
+    private var beforeMainReporterConstruction: () -> Unit = {}
+
+    @get:Rule
+    val mainReporterConstructionRule = constructionRule<MainReporter> {
+        beforeMainReporterConstruction()
+    }
+    private val mainReporter: MainReporter by mainReporterConstructionRule
+
+    @get:Rule
+    val keepAliveHandlerConstructionRule = constructionRule<KeepAliveHandler>()
+    private val keepAliveHandler: KeepAliveHandler by keepAliveHandlerConstructionRule
 
     @get:Rule
     val unhandledSituationReporterProviderMockedConstructionRule =
@@ -239,5 +261,60 @@ internal class MainReporterComponentsTest : CommonTest() {
         mainReporterComponents.updateAnonymousConfig(config, logger)
 
         verify(reporterEnvironment).initialUserProfileID = userProfileId
+    }
+
+    @Test
+    fun `creates a configured ordinary reporter`() {
+        val config = AppMetricaConfig.newConfigBuilder(apiKey).build()
+        beforeMainReporterConstruction = {
+            verify(reporterConfiguration).applyFromConfig(config)
+        }
+
+        val reporter = mainReporterComponents.createConfiguredMainReporter(
+            config,
+            logger,
+            configExtension,
+            tasksHandler
+        )
+
+        assertThat(reporter).isSameAs(mainReporter)
+        verify(reporterConfiguration, never()).applyFromAnonymousConfig(any())
+        verifyReporterAssembly(config)
+    }
+
+    @Test
+    fun `creates a configured anonymous reporter`() {
+        val config = AppMetricaConfig.newConfigBuilder(apiKey).build()
+        beforeMainReporterConstruction = {
+            verify(reporterConfiguration).applyFromAnonymousConfig(config)
+        }
+
+        val reporter = mainReporterComponents.createConfiguredAnonymousMainReporter(
+            config,
+            logger,
+            configExtension,
+            tasksHandler
+        )
+
+        assertThat(reporter).isSameAs(mainReporter)
+        verify(reporterConfiguration, never()).applyFromConfig(any())
+        verifyReporterAssembly(config)
+    }
+
+    private fun verifyReporterAssembly(config: AppMetricaConfig) {
+        assertThat(mainReporterConstructionRule.argumentInterceptor.flatArguments())
+            .containsExactly(mainReporterComponents)
+        assertThat(keepAliveHandlerConstructionRule.argumentInterceptor.flatArguments())
+            .containsExactly(tasksHandler, mainReporter)
+        inOrder(mainReporter) {
+            verify(mainReporter).setKeepAliveHandler(keepAliveHandler)
+            verify(mainReporter).updateConfig(config, configExtension)
+        }
+        inOrder(mainReporter) {
+            verify(mainReporter).setStartupParamsProvider(startupHelper)
+            verify(mainReporter).updateConfig(config, configExtension)
+        }
+        verify(mainReporter, never()).onActivated()
+        verify(reportsHandler, never()).setShouldDisconnectFromServiceChecker(any())
     }
 }

@@ -50,10 +50,13 @@ internal class ReporterFactoryTest : CommonTest() {
     private val startupHelper: StartupHelper = mock()
 
     private val errorEnvironment: ErrorEnvironment = mock()
+    private val mainReporter: MainReporter = mock()
 
     @get:Rule
     val mainReporterComponentsMockedConstructionRule = constructionRule<MainReporterComponents> {
         on { errorEnvironment } doReturn errorEnvironment
+        on { createConfiguredAnonymousMainReporter(any(), any(), any(), any()) } doReturn mainReporter
+        on { createConfiguredMainReporter(any(), any(), any(), any()) } doReturn mainReporter
     }
     private val mainReporterComponents: MainReporterComponents by mainReporterComponentsMockedConstructionRule
 
@@ -68,10 +71,6 @@ internal class ReporterFactoryTest : CommonTest() {
     @get:Rule
     val mainReporterContextMockedConstructionRule = constructionRule<MainReporterContext>()
     private val mainReporterContext: MainReporterContext by mainReporterContextMockedConstructionRule
-
-    @get:Rule
-    val mainReporterConstructionRule = constructionRule<MainReporter>()
-    private val mainReporter: MainReporter by mainReporterConstructionRule
 
     @get:Rule
     val manualReporterConstructionRule = constructionRule<ManualReporter>()
@@ -144,9 +143,8 @@ internal class ReporterFactoryTest : CommonTest() {
             .isSameAs(reporterFactory.buildOrUpdateAnonymousMainReporter(config, logger, configExtension))
             .isSameAs(mainReporter)
 
-        assertThat(mainReporterConstructionRule.constructionMock.constructed()).hasSize(1)
-        assertThat(mainReporterConstructionRule.argumentInterceptor.flatArguments())
-            .containsExactly(mainReporterComponents)
+        verify(mainReporterComponents)
+            .createConfiguredAnonymousMainReporter(config, logger, configExtension, taskHandler)
         verify(mainReporter).onActivated()
     }
 
@@ -158,31 +156,15 @@ internal class ReporterFactoryTest : CommonTest() {
     }
 
     @Test
-    fun `buildOrUpdateAnonymousMainReporter perform init keepAliveHandler`() {
-        reporterFactory.buildOrUpdateAnonymousMainReporter(config, logger, configExtension)
-        verify(mainReporter).setKeepAliveHandler(keepAliveHandler)
-        assertThat(keepAliveHandlerConstructionRule.constructionMock.constructed()).hasSize(1)
-        assertThat(keepAliveHandlerConstructionRule.argumentInterceptor.flatArguments())
-            .containsExactly(taskHandler, mainReporter)
-    }
-
-    @Test
-    fun `buildOrUpdateAnonymousMainReporter init startup provider`() {
-        reporterFactory.buildOrUpdateAnonymousMainReporter(config, logger, configExtension)
-        verify(mainReporter).setStartupParamsProvider(startupHelper)
-    }
-
-    @Test
-    fun `buildOrUpdateAnonymousMainReporter updates mainReporterComponents`() {
-        reporterFactory.buildOrUpdateAnonymousMainReporter(config, logger, configExtension)
-        verify(mainReporterComponents).updateAnonymousConfig(config, logger)
-    }
-
-    @Test
     fun `buildOrUpdateAnonymousMainReporter init and activate mainReporter`() {
         reporterFactory.buildOrUpdateAnonymousMainReporter(config, logger, configExtension)
-        verify(mainReporter).updateConfig(config, configExtension)
-        verify(mainReporter).onActivated()
+        inOrder(throwIfFailedValidator, mainReporterComponents, mainReporter, reportsHandler) {
+            verify(throwIfFailedValidator).validate(apiKey)
+            verify(mainReporterComponents)
+                .createConfiguredAnonymousMainReporter(config, logger, configExtension, taskHandler)
+            verify(mainReporter).onActivated()
+            verify(reportsHandler).setShouldDisconnectFromServiceChecker(any())
+        }
     }
 
     @Test
@@ -201,7 +183,6 @@ internal class ReporterFactoryTest : CommonTest() {
             reportsHandler,
             mainReporterComponents,
             startupHelper,
-            keepAliveHandler,
             throwIfFailedValidator
         )
         reporterFactory.buildOrUpdateAnonymousMainReporter(config, logger, configExtension)
@@ -209,7 +190,6 @@ internal class ReporterFactoryTest : CommonTest() {
         verifyNoInteractions(
             reportsHandler,
             startupHelper,
-            keepAliveHandler,
             throwIfFailedValidator
         )
     }
@@ -221,7 +201,6 @@ internal class ReporterFactoryTest : CommonTest() {
             reportsHandler,
             mainReporterComponents,
             startupHelper,
-            keepAliveHandler,
             throwIfFailedValidator
         )
         assertThat(reporterFactory.buildOrUpdateAnonymousMainReporter(config, logger, configExtension))
@@ -230,7 +209,6 @@ internal class ReporterFactoryTest : CommonTest() {
         verifyNoInteractions(
             reportsHandler,
             startupHelper,
-            keepAliveHandler,
             throwIfFailedValidator
         )
     }
@@ -242,9 +220,7 @@ internal class ReporterFactoryTest : CommonTest() {
             .isSameAs(reporterFactory.buildOrUpdateMainReporter(config, logger, configExtension))
             .isSameAs(mainReporter)
 
-        assertThat(mainReporterConstructionRule.constructionMock.constructed()).hasSize(1)
-        assertThat(mainReporterConstructionRule.argumentInterceptor.flatArguments())
-            .containsExactly(mainReporterComponents)
+        verify(mainReporterComponents).createConfiguredMainReporter(config, logger, configExtension, taskHandler)
         verify(mainReporter).onActivated()
     }
 
@@ -256,31 +232,15 @@ internal class ReporterFactoryTest : CommonTest() {
     }
 
     @Test
-    fun `buildOrUpdateMainReporter perform init keepAliveHandler`() {
-        reporterFactory.buildOrUpdateMainReporter(config, logger, configExtension)
-        verify(mainReporter).setKeepAliveHandler(keepAliveHandler)
-        assertThat(keepAliveHandlerConstructionRule.constructionMock.constructed()).hasSize(1)
-        assertThat(keepAliveHandlerConstructionRule.argumentInterceptor.flatArguments())
-            .containsExactly(taskHandler, mainReporter)
-    }
-
-    @Test
-    fun `buildOrUpdateMainReporter init startup provider`() {
-        reporterFactory.buildOrUpdateMainReporter(config, logger, configExtension)
-        verify(mainReporter).setStartupParamsProvider(startupHelper)
-    }
-
-    @Test
-    fun `buildOrUpdateMainReporter updates mainReporterComponents`() {
-        reporterFactory.buildOrUpdateMainReporter(config, logger, configExtension)
-        verify(mainReporterComponents).updateConfig(config, logger)
-    }
-
-    @Test
     fun `buildOrUpdateMainReporter init and activate mainReporter`() {
         reporterFactory.buildOrUpdateMainReporter(config, logger, configExtension)
-        verify(mainReporter).updateConfig(config, configExtension)
-        verify(mainReporter).onActivated()
+        inOrder(throwIfFailedValidator, mainReporterComponents, mainReporter, reportsHandler) {
+            verify(throwIfFailedValidator).validate(apiKey)
+            verify(mainReporterComponents)
+                .createConfiguredMainReporter(config, logger, configExtension, taskHandler)
+            verify(mainReporter).onActivated()
+            verify(reportsHandler).setShouldDisconnectFromServiceChecker(any())
+        }
     }
 
     @Test
@@ -315,7 +275,6 @@ internal class ReporterFactoryTest : CommonTest() {
             reportsHandler,
             mainReporterComponents,
             startupHelper,
-            keepAliveHandler,
             throwIfFailedValidator
         )
         whenever(ClientServiceLocator.getInstance().reporterLifecycleListener).thenReturn(reporterLifecycleListener)
@@ -323,7 +282,6 @@ internal class ReporterFactoryTest : CommonTest() {
         verifyNoInteractions(
             reportsHandler,
             startupHelper,
-            keepAliveHandler,
             throwIfFailedValidator
         )
         verify(mainReporterComponents).updateConfig(config, logger)
@@ -341,7 +299,6 @@ internal class ReporterFactoryTest : CommonTest() {
             reportsHandler,
             mainReporterComponents,
             startupHelper,
-            keepAliveHandler,
             throwIfFailedValidator
         )
         whenever(ClientServiceLocator.getInstance().reporterLifecycleListener).thenReturn(reporterLifecycleListener)
@@ -349,7 +306,6 @@ internal class ReporterFactoryTest : CommonTest() {
         verifyNoInteractions(
             reportsHandler,
             startupHelper,
-            keepAliveHandler,
             throwIfFailedValidator
         )
         verify(mainReporterComponents).updateConfig(config, logger)
@@ -382,7 +338,9 @@ internal class ReporterFactoryTest : CommonTest() {
         val changedKeyReporter = reporterFactory.buildOrUpdateMainReporter(nextConfig, logger, configExtension)
 
         assertThat(anonymousReporter).isSameAs(regularReporter).isSameAs(changedKeyReporter)
-        assertThat(mainReporterConstructionRule.constructionMock.constructed()).hasSize(1)
+        verify(mainReporterComponents)
+            .createConfiguredAnonymousMainReporter(anonymousConfig, logger, configExtension, taskHandler)
+        verify(mainReporterComponents, never()).createConfiguredMainReporter(any(), any(), any(), any())
     }
 
     @Test
@@ -576,6 +534,8 @@ internal class ReporterFactoryTest : CommonTest() {
         val firstConfig = AppMetricaConfig.newConfigBuilder(firstReporterApiKey).build()
         val secondConfig = AppMetricaConfig.newConfigBuilder(secondReporterApiKey).build()
         val firstReporter = reporterFactory.getUnhandhedSituationReporter(firstConfig)
+        verifyNoInteractions(mainReporter)
+        reporterFactory.buildOrUpdateMainReporter(firstConfig, logger, configExtension)
         val secondReporter = reporterFactory.getUnhandhedSituationReporter(secondConfig)
 
         assertThat(firstReporter).isSameAs(firstCrashReporter)
@@ -587,6 +547,11 @@ internal class ReporterFactoryTest : CommonTest() {
         assertThat(crashReporterFieldsProviderMockedConstructionRule.constructionMock.constructed()).hasSize(1)
         assertThat(crashReporterFieldsProviderMockedConstructionRule.argumentInterceptor.flatArguments())
             .containsExactly(processConfiguration, errorEnvironment, reportsHandler)
+        assertThat(crashReporterFieldsProviderMockedConstructionRule.argumentInterceptor.flatArguments()[1])
+            .isSameAs(mainReporterComponents.errorEnvironment)
+        verify(mainReporterComponents)
+            .createConfiguredMainReporter(firstConfig, logger, configExtension, taskHandler)
+        assertThat(mainReporterComponentsMockedConstructionRule.constructionMock.constructed()).hasSize(1)
 
         verify(crashReporter).forConfig(firstConfig)
         verify(crashReporter).forConfig(secondConfig)

@@ -59,11 +59,15 @@ internal class ReporterFactory(
         DebugLogger.info(tag, "Create anonymous main reporter")
 
         reporterApiKeyUsedValidator.validate(config.apiKey)
-        mainReporterComponents.updateAnonymousConfig(config, logger)
-
-        createMainReporter(config, configExtension).also { reporter ->
-            mainReporter = reporter
-        }
+        val reporter = mainReporterComponents.createConfiguredAnonymousMainReporter(
+            config,
+            logger,
+            configExtension,
+            tasksHandler
+        )
+        activateAndRegisterMainReporter(reporter, config.apiKey)
+        mainReporter = reporter
+        reporter
     }
 
     @WorkerThread
@@ -87,12 +91,16 @@ internal class ReporterFactory(
         DebugLogger.info(tag, "Create main reporter with apiKey = ${config.apiKey}")
 
         reporterApiKeyUsedValidator.validate(config.apiKey)
-        mainReporterComponents.updateConfig(config, logger)
-
-        createMainReporter(config, configExtension).also { reporter ->
-            notifyMainReporterCreated(reporter, config, logger)
-            mainReporter = reporter
-        }
+        val reporter = mainReporterComponents.createConfiguredMainReporter(
+            config,
+            logger,
+            configExtension,
+            tasksHandler
+        )
+        activateAndRegisterMainReporter(reporter, config.apiKey)
+        notifyMainReporterCreated(reporter, config, logger)
+        mainReporter = reporter
+        reporter
     }
 
     @Synchronized
@@ -150,17 +158,7 @@ internal class ReporterFactory(
         return reporter.forConfig(config)
     }
 
-    private fun createMainReporter(
-        config: AppMetricaConfig,
-        configExtension: AppMetricaConfigExtension,
-    ): MainReporter {
-        val reporter = MainReporter(mainReporterComponents)
-
-        DebugLogger.info(tag, "performCommonInitialization for main reporter with api key = ${config.apiKey}")
-        performCommonInitialization(reporter)
-
-        DebugLogger.info(tag, "updateConfig for apiKey = ${config.apiKey}")
-        reporter.updateConfig(config, configExtension)
+    private fun activateAndRegisterMainReporter(reporter: MainReporter, apiKey: String) {
         reporter.onActivated()
 
         reportsHandler.setShouldDisconnectFromServiceChecker(
@@ -169,8 +167,7 @@ internal class ReporterFactory(
             }
         )
 
-        reporters[config.apiKey] = reporter
-        return reporter
+        reporters[apiKey] = reporter
     }
 
     private fun notifyMainReporterCreated(

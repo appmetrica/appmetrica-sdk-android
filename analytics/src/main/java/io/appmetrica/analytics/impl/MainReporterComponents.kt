@@ -1,6 +1,7 @@
 package io.appmetrica.analytics.impl
 
 import android.content.Context
+import android.os.Handler
 import io.appmetrica.analytics.AppMetricaConfig
 import io.appmetrica.analytics.impl.client.ProcessConfiguration
 import io.appmetrica.analytics.impl.crash.PluginErrorDetailsConverter
@@ -13,6 +14,7 @@ import io.appmetrica.analytics.impl.preloadinfo.PreloadInfoWrapper
 import io.appmetrica.analytics.impl.startup.StartupHelper
 import io.appmetrica.analytics.internal.CounterConfiguration
 import io.appmetrica.analytics.internal.CounterConfigurationReporterType
+import io.appmetrica.analytics.logger.appmetrica.internal.DebugLogger
 import io.appmetrica.analytics.logger.appmetrica.internal.PublicLogger
 
 internal class MainReporterComponents(
@@ -22,6 +24,8 @@ internal class MainReporterComponents(
     val reportsHandler: ReportsHandler,
     val startupHelper: StartupHelper,
 ) {
+
+    private val tag = "[MainReporterComponents]"
 
     val nativeCrashClient = NativeCrashClient(processConfiguration)
 
@@ -50,6 +54,42 @@ internal class MainReporterComponents(
     val customErrorConverter = CustomErrorConverter()
 
     val anrConverter = AnrConverter()
+
+    fun createConfiguredAnonymousMainReporter(
+        config: AppMetricaConfig,
+        logger: PublicLogger,
+        configExtension: AppMetricaConfigExtension,
+        tasksHandler: Handler,
+    ): MainReporter {
+        updateAnonymousConfig(config, logger)
+        return createMainReporter(config, configExtension, tasksHandler)
+    }
+
+    fun createConfiguredMainReporter(
+        config: AppMetricaConfig,
+        logger: PublicLogger,
+        configExtension: AppMetricaConfigExtension,
+        tasksHandler: Handler,
+    ): MainReporter {
+        updateConfig(config, logger)
+        return createMainReporter(config, configExtension, tasksHandler)
+    }
+
+    private fun createMainReporter(
+        config: AppMetricaConfig,
+        configExtension: AppMetricaConfigExtension,
+        tasksHandler: Handler,
+    ): MainReporter {
+        val reporter = MainReporter(this)
+
+        DebugLogger.info(tag, "Initialize dependencies for main reporter with api key = ${config.apiKey}")
+        reporter.setKeepAliveHandler(KeepAliveHandler(tasksHandler, reporter))
+        reporter.setStartupParamsProvider(startupHelper)
+
+        DebugLogger.info(tag, "Update main reporter config for api key = ${config.apiKey}")
+        reporter.updateConfig(config, configExtension)
+        return reporter
+    }
 
     fun updateAnonymousConfig(config: AppMetricaConfig, logger: PublicLogger) {
         logger.info("Update anonymous config with value ${config.toJson()}")

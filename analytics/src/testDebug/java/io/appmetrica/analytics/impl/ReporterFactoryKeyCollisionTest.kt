@@ -19,9 +19,11 @@ import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.assertj.core.api.SoftAssertions.assertSoftly
 import org.junit.Rule
 import org.junit.Test
+import org.mockito.kotlin.any
 import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
@@ -35,11 +37,13 @@ internal class ReporterFactoryKeyCollisionTest : CommonTest() {
     @get:Rule
     val clientServiceLocatorRule = ClientServiceLocatorRule()
 
-    @get:Rule
-    val componentsRule = constructionRule<MainReporterComponents>()
+    private val configuredReporter: MainReporter = mock()
 
     @get:Rule
-    val mainReporterRule = constructionRule<MainReporter>()
+    val componentsRule = constructionRule<MainReporterComponents> {
+        on { createConfiguredAnonymousMainReporter(any(), any(), any(), any()) } doReturn configuredReporter
+        on { createConfiguredMainReporter(any(), any(), any(), any()) } doReturn configuredReporter
+    }
 
     @get:Rule
     val manualReporterRule = constructionRule<ManualReporter>()
@@ -78,20 +82,17 @@ internal class ReporterFactoryKeyCollisionTest : CommonTest() {
             .isInstanceOf(ValidationException::class.java)
             .hasMessageContaining(occupiedConfig.apiKey)
 
-        assertSoftly { softly ->
-            softly.assertThat(factory.getOrCreateReporter(manualConfig)).isSameAs(manualReporter)
-            softly.assertThat(mainReporterRule.constructionMock.constructed()).isEmpty()
-        }
+        assertThat(factory.getOrCreateReporter(manualConfig)).isSameAs(manualReporter)
         verifyNoInteractions(components, reportsHandler, startupHelper, manualReporter, listener)
 
         val mainReporter = factory.buildOrUpdateMainReporter(freeConfig, logger, configExtension)
         val freeReporterConfig = ReporterConfig.newConfigBuilder(freeConfig.apiKey).build()
         assertSoftly { softly ->
-            softly.assertThat(mainReporterRule.constructionMock.constructed()).containsExactly(mainReporter)
+            softly.assertThat(mainReporter).isSameAs(configuredReporter)
             softly.assertThat(factory.getOrCreateReporter(freeReporterConfig)).isSameAs(mainReporter)
             softly.assertThat(factory.getOrCreateReporter(manualConfig)).isSameAs(manualReporter)
         }
-        verify(components).updateConfig(freeConfig, logger)
+        verify(components).createConfiguredMainReporter(freeConfig, logger, configExtension, handler)
     }
 
     @Test
@@ -100,6 +101,8 @@ internal class ReporterFactoryKeyCollisionTest : CommonTest() {
         val mainReporter = factory.buildOrUpdateAnonymousMainReporter(anonymousConfig, logger, configExtension)
         val manualReporter = factory.getOrCreateReporter(manualConfig)
         val components = componentsRule.constructionMock.constructed().single()
+        verify(components).createConfiguredAnonymousMainReporter(anonymousConfig, logger, configExtension, handler)
+        assertThat(mainReporter).isSameAs(configuredReporter)
         clearInvocations(components, mainReporter, reportsHandler, startupHelper, manualReporter, listener)
 
         assertThatThrownBy { factory.buildOrUpdateMainReporter(occupiedConfig, logger, configExtension) }
@@ -121,10 +124,11 @@ internal class ReporterFactoryKeyCollisionTest : CommonTest() {
         assertSoftly { softly ->
             softly.assertThat(factory.getOrCreateReporter(nextReporterConfig)).isSameAs(mainReporter)
             softly.assertThat(factory.getOrCreateReporter(manualConfig)).isSameAs(manualReporter)
-            softly.assertThat(mainReporterRule.constructionMock.constructed()).containsExactly(mainReporter)
         }
         assertThat(manualReporterRule.constructionMock.constructed()).hasSize(1)
         assertThat(manualReporterRule.constructionMock.constructed().single()).isSameAs(manualReporter)
+        verify(components, never()).createConfiguredMainReporter(any(), any(), any(), any())
+        verify(components, never()).createConfiguredAnonymousMainReporter(any(), any(), any(), any())
         verify(mainReporter).updateConfig(nextConfig, configExtension)
     }
 }
