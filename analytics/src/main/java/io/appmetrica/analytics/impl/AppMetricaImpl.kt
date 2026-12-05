@@ -13,7 +13,6 @@ import io.appmetrica.analytics.DeferredDeeplinkParametersListener
 import io.appmetrica.analytics.ReporterConfig
 import io.appmetrica.analytics.StartupParamsCallback
 import io.appmetrica.analytics.coreutils.internal.ApiKeyUtils.createPartialApiKey
-import io.appmetrica.analytics.coreutils.internal.WrapUtils
 import io.appmetrica.analytics.coreutils.internal.logger.LoggerStorage
 import io.appmetrica.analytics.impl.db.preferences.PreferencesClientDbStorage
 import io.appmetrica.analytics.impl.referrer.client.ReferrerHelper
@@ -254,7 +253,7 @@ internal class AppMetricaImpl @WorkerThread internal constructor(
         DebugLogger.info(tag, "updateConfig")
         updatePublicLoggerState(config, logger)
         core.jvmCrashClientController.applyActivationConfig(context, this, config, activateNonAnonymous)
-        updateSessionAutoTrackingState(config)
+        sessionsTrackingManager.applyAutoTrackingConfig(config.sessionsAutoTrackingEnabled)
         clientProcessComponents.processConfiguration.update(config)
         startupHelper.setPublicLogger(logger)
         startupHelper.applyConfig(config)
@@ -275,19 +274,6 @@ internal class AppMetricaImpl @WorkerThread internal constructor(
         } else {
             logger.setEnabled(false)
             PublicLogger.getAnonymousInstance().setEnabled(false)
-        }
-    }
-
-    @WorkerThread
-    private fun updateSessionAutoTrackingState(config: AppMetricaConfig) {
-        DebugLogger.info(
-            tag,
-            "updateSessionAutoTrackingState: sessionAutoTrackingEnabled = ${config.sessionAutoTrackingEnabled()}"
-        )
-        if (config.sessionAutoTrackingEnabled()) {
-            sessionsTrackingManager.startWatchingIfNotYet()
-        } else {
-            sessionsTrackingManager.stopWatchingIfHasAlreadyBeenStarted()
         }
     }
 
@@ -366,7 +352,4 @@ internal class AppMetricaImpl @WorkerThread internal constructor(
 
     private val mainReporter: IMainReporter
         get() = mainReporterApiConsumerProvider!!.mainReporter
-
-    private fun AppMetricaConfig.sessionAutoTrackingEnabled() =
-        WrapUtils.getOrDefault(sessionsAutoTrackingEnabled, DefaultValues.DEFAULT_SESSIONS_AUTO_TRACKING_ENABLED)
 }

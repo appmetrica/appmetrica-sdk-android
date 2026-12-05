@@ -57,6 +57,34 @@ public class SessionsTrackingManagerTest extends CommonTest {
     }
 
     @Test
+    public void applyAutoTrackingConfigStartsWatchingByDefault() {
+        sessionsTrackingManager.applyAutoTrackingConfig(null);
+        verify(activityLifecycleManager).registerListener(any(), eq(ActivityEvent.RESUMED));
+        verify(activityLifecycleManager).registerListener(any(), eq(ActivityEvent.PAUSED));
+    }
+
+    @Test
+    public void applyAutoTrackingConfigStartsWatchingWhenEnabled() {
+        sessionsTrackingManager.applyAutoTrackingConfig(true);
+        verify(activityLifecycleManager).registerListener(any(), eq(ActivityEvent.RESUMED));
+        verify(activityLifecycleManager).registerListener(any(), eq(ActivityEvent.PAUSED));
+    }
+
+    @Test
+    public void applyAutoTrackingConfigStopsWatchingWhenDisabled() {
+        sessionsTrackingManager.startWatchingIfNotYet();
+        verify(activityLifecycleManager).registerListener(listenerCaptor.capture(), eq(ActivityEvent.RESUMED));
+        ActivityLifecycleListener resumedListener = listenerCaptor.getValue();
+        verify(activityLifecycleManager).registerListener(listenerCaptor.capture(), eq(ActivityEvent.PAUSED));
+        ActivityLifecycleListener pausedListener = listenerCaptor.getValue();
+
+        sessionsTrackingManager.applyAutoTrackingConfig(false);
+
+        verify(activityLifecycleManager).unregisterListener(resumedListener, ActivityEvent.RESUMED);
+        verify(activityLifecycleManager).unregisterListener(pausedListener, ActivityEvent.PAUSED);
+    }
+
+    @Test
     public void startWatchingAutoStartedReportsEvent() {
         when(activityLifecycleManager.getWatchingStatus()).thenReturn(ActivityLifecycleManager.WatchingStatus.WATCHING);
         assertThat(sessionsTrackingManager.startWatchingIfNotYet()).isEqualTo(ActivityLifecycleManager.WatchingStatus.WATCHING);

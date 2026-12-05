@@ -4,8 +4,10 @@ import android.app.Activity;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
+import androidx.annotation.WorkerThread;
 import io.appmetrica.analytics.coreapi.internal.lifecycle.ActivityEvent;
 import io.appmetrica.analytics.coreapi.internal.lifecycle.ActivityLifecycleListener;
+import io.appmetrica.analytics.coreutils.internal.WrapUtils;
 import io.appmetrica.analytics.impl.utils.ApiProxyThread;
 import io.appmetrica.analytics.impl.utils.ConditionalExecutor;
 import io.appmetrica.analytics.logger.appmetrica.internal.DebugLogger;
@@ -72,6 +74,20 @@ public class SessionsTrackingManager {
                 );
             }
         };
+    }
+
+    @WorkerThread
+    void applyAutoTrackingConfig(@Nullable Boolean enabled) {
+        boolean autoTrackingEnabled = WrapUtils.getOrDefault(
+            enabled,
+            DefaultValues.DEFAULT_SESSIONS_AUTO_TRACKING_ENABLED
+        );
+        DebugLogger.INSTANCE.info(TAG, "Apply session auto tracking config: enabled = %s", autoTrackingEnabled);
+        if (autoTrackingEnabled) {
+            startWatchingIfNotYet();
+        } else {
+            stopWatchingIfHasAlreadyBeenStarted();
+        }
     }
 
     @NonNull

@@ -76,10 +76,7 @@ internal class AppMetricaImplTest : CommonTest() {
     }
 
     private val sessionsTrackingManager: SessionsTrackingManager by setUp {
-        ClientServiceLocator.getInstance().sessionsTrackingManager.also {
-            whenever(it.startWatchingIfNotYet())
-                .thenReturn(ActivityLifecycleManager.WatchingStatus.WATCHING)
-        }
+        ClientServiceLocator.getInstance().sessionsTrackingManager
     }
 
     private val anonymousConfig: AppMetricaConfig =
@@ -690,7 +687,7 @@ internal class AppMetricaImplTest : CommonTest() {
     @Test
     fun `activate anonymously - session auto tracking`() {
         impl.activateAnonymously(appMetricaLibraryAdapterConfig)
-        verify(sessionsTrackingManager).startWatchingIfNotYet()
+        verify(sessionsTrackingManager).applyAutoTrackingConfig(null)
     }
 
     @Test
@@ -704,13 +701,13 @@ internal class AppMetricaImplTest : CommonTest() {
     @Test
     fun `activate - session auto tracking enabled`() {
         impl.activate(config)
-        verify(sessionsTrackingManager).startWatchingIfNotYet()
+        verify(sessionsTrackingManager).applyAutoTrackingConfig(true)
     }
 
     @Test
     fun `activate - session auto tracking disabled`() {
         impl.activate(configWithDisabled)
-        verify(sessionsTrackingManager).stopWatchingIfHasAlreadyBeenStarted()
+        verify(sessionsTrackingManager).applyAutoTrackingConfig(false)
     }
 
     @Test
@@ -734,7 +731,7 @@ internal class AppMetricaImplTest : CommonTest() {
         impl.activateAnonymously(appMetricaLibraryAdapterConfig)
         clearInvocations(sessionsTrackingManager)
         impl.activate(config)
-        verify(sessionsTrackingManager).startWatchingIfNotYet()
+        verify(sessionsTrackingManager).applyAutoTrackingConfig(true)
     }
 
     @Test
@@ -742,7 +739,7 @@ internal class AppMetricaImplTest : CommonTest() {
         impl.activateAnonymously(appMetricaLibraryAdapterConfig)
         clearInvocations(sessionsTrackingManager)
         impl.activate(configWithDisabled)
-        verify(sessionsTrackingManager).stopWatchingIfHasAlreadyBeenStarted()
+        verify(sessionsTrackingManager).applyAutoTrackingConfig(false)
     }
 
     @Test
