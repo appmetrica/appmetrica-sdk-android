@@ -12,6 +12,7 @@ import io.appmetrica.gradle.aarcheck.AarCheckPlugin
 import io.appmetrica.gradle.aarcheck.agp.aarCheck
 import io.appmetrica.gradle.android.plugins.AndroidLibraryPlugin
 import io.appmetrica.gradle.jacoco.JacocoPlugin
+import io.appmetrica.gradle.jacoco.JacocoSettingsExtension
 import io.appmetrica.gradle.nologs.NoLogsExtension
 import io.appmetrica.gradle.nologs.NoLogsPlugin
 import org.gradle.api.Plugin
@@ -52,6 +53,7 @@ class AppMetricaCommonModulePlugin : Plugin<Project> {
 
         project.configureAndroid()
         project.configureKotlin()
+        project.configureJacoco()
         project.configureAarCheck()
         project.configureNoLogs()
         project.configureTests(testSettings)
@@ -117,6 +119,12 @@ class AppMetricaCommonModulePlugin : Plugin<Project> {
                     )
                 }
             }
+        }
+    }
+
+    private fun Project.configureJacoco() {
+        configure<JacocoSettingsExtension> {
+            exclude.add("**/impl/protobuf/**")
         }
     }
 

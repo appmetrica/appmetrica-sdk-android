@@ -64,12 +64,6 @@ android {
     }
 }
 
-jacocoSettings {
-    exclude.addAll(
-        "io/appmetrica/analytics/impl/protobuf/**",
-    )
-}
-
 // Enable test splitting for Robolectric and standard tests (TestSplitPlugin)
 testSplit {
     enabled.set(true)
