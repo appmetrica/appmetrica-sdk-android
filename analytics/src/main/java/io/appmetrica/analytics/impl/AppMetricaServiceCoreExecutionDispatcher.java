@@ -2,14 +2,18 @@ package io.appmetrica.analytics.impl;
 
 import android.content.Intent;
 import android.content.res.Configuration;
+import android.net.Uri;
 import android.os.Bundle;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 import io.appmetrica.analytics.coreapi.internal.executors.ICommonExecutor;
 import io.appmetrica.analytics.coreutils.internal.executors.SafeRunnable;
+import io.appmetrica.analytics.impl.service.AppMetricaConnectionConstants;
+import io.appmetrica.analytics.impl.service.ServiceConnectionData;
 import io.appmetrica.analytics.logger.appmetrica.internal.DebugLogger;
 
-public class AppMetricaServiceCoreExecutionDispatcher implements AppMetricaServiceCore {
+public class AppMetricaServiceCoreExecutionDispatcher implements AppMetricaServiceDataReceiver {
     private static final String TAG = "[AppMetricaCoreExecutionDispatcher]";
 
     private ICommonExecutor mCoreExecutor;
@@ -23,7 +27,6 @@ public class AppMetricaServiceCoreExecutionDispatcher implements AppMetricaServi
         );
     }
 
-    @Override
     public synchronized void onCreate() {
         DebugLogger.INSTANCE.info(TAG, "Post onCreate");
         shouldExecuteOnCreate = true;
@@ -40,7 +43,6 @@ public class AppMetricaServiceCoreExecutionDispatcher implements AppMetricaServi
         });
     }
 
-    @Override
     public void onStart(final Intent intent, final int startId) {
         DebugLogger.INSTANCE.info(TAG, "Post onStart");
         mCoreExecutor.post(new SafeRunnable() {
@@ -51,7 +53,6 @@ public class AppMetricaServiceCoreExecutionDispatcher implements AppMetricaServi
         });
     }
 
-    @Override
     public void onStartCommand(final Intent intent, final int flags, final int startId) {
         DebugLogger.INSTANCE.info(TAG, "Post onStartCommand");
         mCoreExecutor.post(new SafeRunnable() {
@@ -62,40 +63,49 @@ public class AppMetricaServiceCoreExecutionDispatcher implements AppMetricaServi
         });
     }
 
-    @Override
-    public void onBind(final Intent intent) {
+    public void onBind(@Nullable String action, @Nullable Uri uri, @Nullable Bundle extras) {
         DebugLogger.INSTANCE.info(TAG, "Post onBind");
         mCoreExecutor.post(new SafeRunnable() {
             @Override
             public void runSafety() {
-                mAppMetricaServiceCore.onBind(intent);
+                mAppMetricaServiceCore.onBind(new ServiceConnectionData(action, uri, readScreenSize(extras)));
             }
         });
     }
 
-    @Override
-    public void onRebind(final Intent intent) {
+    public void onRebind(@Nullable String action, @Nullable Uri uri, @Nullable Bundle extras) {
         DebugLogger.INSTANCE.info(TAG, "Post onRebind");
         mCoreExecutor.post(new SafeRunnable() {
             @Override
             public void runSafety() {
-                mAppMetricaServiceCore.onRebind(intent);
+                mAppMetricaServiceCore.onRebind(new ServiceConnectionData(action, uri, readScreenSize(extras)));
             }
         });
     }
 
-    @Override
-    public void onUnbind(final Intent intent) {
+    public void onUnbind(@Nullable String action, @Nullable Uri uri) {
         DebugLogger.INSTANCE.info(TAG, "Post onUnbind");
         mCoreExecutor.post(new SafeRunnable() {
             @Override
             public void runSafety() {
-                mAppMetricaServiceCore.onUnbind(intent);
+                mAppMetricaServiceCore.onUnbind(new ServiceConnectionData(action, uri));
             }
         });
     }
 
-    @Override
+    @Nullable
+    private String readScreenSize(@Nullable Bundle extras) {
+        if (extras == null) {
+            return null;
+        }
+        try {
+            return extras.getString(AppMetricaConnectionConstants.EXTRA_SCREEN_SIZE);
+        } catch (Throwable e) {
+            DebugLogger.INSTANCE.error(TAG, e);
+            return null;
+        }
+    }
+
     public void onDestroy() {
         DebugLogger.INSTANCE.info(TAG, "Post onDestroy on the same thread");
         mCoreExecutor.removeAll();
@@ -138,7 +148,6 @@ public class AppMetricaServiceCoreExecutionDispatcher implements AppMetricaServi
         });
     }
 
-    @Override
     public void onConfigurationChanged(@NonNull final Configuration newConfig) {
         mCoreExecutor.post(new SafeRunnable() {
             @Override

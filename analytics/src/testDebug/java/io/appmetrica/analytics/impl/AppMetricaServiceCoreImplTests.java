@@ -2,7 +2,6 @@ package io.appmetrica.analytics.impl;
 
 import android.content.ContentValues;
 import android.content.Context;
-import android.content.Intent;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.net.Uri;
@@ -16,8 +15,8 @@ import io.appmetrica.analytics.impl.core.CoreImplFirstCreateTaskLauncherProvider
 import io.appmetrica.analytics.impl.crash.service.ServiceCrashController;
 import io.appmetrica.analytics.impl.db.VitalCommonDataProvider;
 import io.appmetrica.analytics.impl.modules.ServiceContextFacade;
-import io.appmetrica.analytics.impl.service.AppMetricaConnectionConstants;
 import io.appmetrica.analytics.impl.service.AppMetricaServiceCallback;
+import io.appmetrica.analytics.impl.service.ServiceConnectionData;
 import io.appmetrica.analytics.impl.startup.CollectingFlags;
 import io.appmetrica.analytics.impl.startup.StartupState;
 import io.appmetrica.analytics.impl.utils.JsonHelper;
@@ -78,8 +77,6 @@ public class AppMetricaServiceCoreImplTests extends CommonTest {
     private Configuration configuration;
     @Mock
     private Configuration newConfiguration;
-    private Intent intent;
-
     private StartupState mStartupState;
     private AppMetricaServiceCoreImpl mMetricaCore;
 
@@ -122,7 +119,6 @@ public class AppMetricaServiceCoreImplTests extends CommonTest {
         MockitoAnnotations.openMocks(this);
         when(GlobalServiceLocator.getInstance().getVitalDataProviderStorage().getCommonDataProvider())
                 .thenReturn(mock(VitalCommonDataProvider.class));
-        intent = new Intent();
         mContext = contextRule.getContext();
 
         doReturn(reportConsumer).when(fieldsFactory).createReportConsumer(same(mContext), any(ClientRepository.class));
@@ -187,14 +183,13 @@ public class AppMetricaServiceCoreImplTests extends CommonTest {
 
     @Test
     public void newClientConnectObserveDoesNotUpdateScreenSizeIfNoExtras() {
-        touchNewClientConnectedObserver();
+        touchNewClientConnectedObserver(new ServiceConnectionData(null, null));
         verify(sdkEnvironmentHolder).mayBeUpdateScreenInfo(null);
     }
 
     @Test
     public void newClientConnectObserveUpdatesScreenSizeToNull() {
-        intent.putExtra(AppMetricaConnectionConstants.EXTRA_SCREEN_SIZE, new Bundle());
-        touchNewClientConnectedObserver();
+        touchNewClientConnectedObserver(new ServiceConnectionData(null, null, "Invalid screen info"));
         verify(sdkEnvironmentHolder).mayBeUpdateScreenInfo(null);
     }
 
@@ -202,9 +197,8 @@ public class AppMetricaServiceCoreImplTests extends CommonTest {
     public void newClientConnectObserveUpdatesScreenSize() {
         ScreenInfo screenInfo = mock(ScreenInfo.class);
         String screenInfoString = "Screen info json string";
-        intent.putExtra(AppMetricaConnectionConstants.EXTRA_SCREEN_SIZE, screenInfoString);
         when(JsonHelper.screenInfoFromJsonString(screenInfoString)).thenReturn(screenInfo);
-        touchNewClientConnectedObserver();
+        touchNewClientConnectedObserver(new ServiceConnectionData(null, null, screenInfoString));
         verify(sdkEnvironmentHolder).mayBeUpdateScreenInfo(screenInfo);
     }
 
@@ -283,8 +277,10 @@ public class AppMetricaServiceCoreImplTests extends CommonTest {
     @Test
     public void onUnbindNotifyApplicationStateProvider() {
         int pid = 3242;
-        Intent intent = prepareMetricaIntent("io.appmetrica.analytics.IAppMetricaService", "client", pid, UUID.randomUUID().toString());
-        mMetricaCore.onUnbind(intent);
+        ServiceConnectionData connection = prepareConnection(
+                "io.appmetrica.analytics.IAppMetricaService", "client", pid, UUID.randomUUID().toString()
+        );
+        mMetricaCore.onUnbind(connection);
         verify(mApplicationStateProvider).notifyProcessDisconnected(pid);
     }
 
@@ -359,12 +355,11 @@ public class AppMetricaServiceCoreImplTests extends CommonTest {
     }
 
     private void testOnUnbindDoNotNotifyApplicationStateProvider(String action, String path, Integer pid, String psid) {
-        Intent intent = prepareMetricaIntent(action, path, pid, psid);
-        mMetricaCore.onUnbind(intent);
+        mMetricaCore.onUnbind(prepareConnection(action, path, pid, psid));
         verifyNoMoreInteractions(mApplicationStateProvider);
     }
 
-    private Intent prepareMetricaIntent(String action, String path, Integer pid, String psid) {
+    private ServiceConnectionData prepareConnection(String action, String path, Integer pid, String psid) {
         Uri.Builder builder = new Uri.Builder();
         builder.encodedAuthority("unit.test.com");
         if (path != null) {
@@ -376,17 +371,12 @@ public class AppMetricaServiceCoreImplTests extends CommonTest {
         if (psid != null) {
             builder.appendQueryParameter("psid", psid);
         }
-        Intent intent = new Intent();
-        if (action != null) {
-            intent.setAction(action);
-        }
-        intent.setData(builder.build());
-        return intent;
+        return new ServiceConnectionData(action, builder.build());
     }
 
-    private void touchNewClientConnectedObserver() {
+    private void touchNewClientConnectedObserver(ServiceConnectionData connection) {
         verify(mAppMetricaServiceLifecycle).addNewClientConnectObserver(mLifecycleObserverCaptor.capture());
-        mLifecycleObserverCaptor.getValue().onEvent(intent);
+        mLifecycleObserverCaptor.getValue().onEvent(connection);
     }
 
     @Test
@@ -395,7 +385,7 @@ public class AppMetricaServiceCoreImplTests extends CommonTest {
             GlobalServiceLocator.getInstance().getVitalDataProviderStorage().getCommonDataProvider();
 
         verify(mAppMetricaServiceLifecycle).addAllClientDisconnectedObserver(mLifecycleObserverCaptor.capture());
-        mLifecycleObserverCaptor.getValue().onEvent(intent);
+        mLifecycleObserverCaptor.getValue().onEvent(new ServiceConnectionData(null, null));
 
         verify(vitalCommonDataProvider).flushAsync();
     }

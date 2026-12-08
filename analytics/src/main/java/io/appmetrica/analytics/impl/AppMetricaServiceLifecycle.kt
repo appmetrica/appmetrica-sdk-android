@@ -5,17 +5,18 @@ import android.content.res.Configuration
 import android.os.Process
 import android.text.TextUtils
 import io.appmetrica.analytics.impl.service.AppMetricaConnectionConstants
+import io.appmetrica.analytics.impl.service.ServiceConnectionData
 import io.appmetrica.analytics.impl.utils.collection.HashMultimap
 import io.appmetrica.analytics.logger.appmetrica.internal.DebugLogger
 
 internal class AppMetricaServiceLifecycle : AppMetricaServiceLifecycleCallback {
 
     internal fun interface LifecycleObserver {
-        fun onEvent(intent: Intent)
+        fun onEvent(connection: ServiceConnectionData)
     }
 
     internal fun interface Condition {
-        fun match(intent: Intent): Boolean
+        fun match(connection: ServiceConnectionData): Boolean
     }
 
     private val tag = "[AppMetricaServiceLifecycle]"
@@ -42,54 +43,54 @@ internal class AppMetricaServiceLifecycle : AppMetricaServiceLifecycleCallback {
         // Do nothing
     }
 
-    override fun onBind(intent: Intent?) {
-        intent?.let { handleBindOrRebind(it) }
+    override fun onBind(connection: ServiceConnectionData?) {
+        connection?.let { handleBindOrRebind(it) }
     }
 
-    override fun onRebind(intent: Intent?) {
-        intent?.let { handleBindOrRebind(it) }
+    override fun onRebind(connection: ServiceConnectionData?) {
+        connection?.let { handleBindOrRebind(it) }
     }
 
-    private fun handleBindOrRebind(intent: Intent) {
-        val action = intent.action
+    private fun handleBindOrRebind(connection: ServiceConnectionData) {
+        val action = connection.action
         if (!TextUtils.isEmpty(action)) {
-            boundProcesses.put(action, getPid(intent))
+            boundProcesses.put(action, getPid(connection))
             DebugLogger.info(
                 tag,
                 "onBindOrRebind with action = %s. Is metrica process: %b. Current bound clients: %s",
                 action,
-                isMetricaProcess(getPid(intent)),
+                isMetricaProcess(getPid(connection)),
                 boundProcesses
             )
         }
-        notifyObservers(intent, connectObservers)
+        notifyObservers(connection, connectObservers)
     }
 
-    private fun notifyObservers(intent: Intent, observers: Map<LifecycleObserver, Condition>) {
+    private fun notifyObservers(connection: ServiceConnectionData, observers: Map<LifecycleObserver, Condition>) {
         for ((key, value) in observers) {
-            if (value.match(intent)) {
-                key.onEvent(intent)
+            if (value.match(connection)) {
+                key.onEvent(connection)
             }
         }
     }
 
-    override fun onUnbind(intent: Intent?) {
-        intent?.let { handleUnbind(it) }
+    override fun onUnbind(connection: ServiceConnectionData?) {
+        connection?.let { handleUnbind(it) }
     }
 
-    private fun handleUnbind(intent: Intent) {
-        val action = intent.action
+    private fun handleUnbind(connection: ServiceConnectionData) {
+        val action = connection.action
         if (!TextUtils.isEmpty(action)) {
-            boundProcesses.remove(action, getPid(intent))
+            boundProcesses.remove(action, getPid(connection))
             DebugLogger.info(
                 tag,
                 "onUnbind with action = %s. Is metrica process: %b. Current bound clients after remove: %s",
                 action,
-                isMetricaProcess(getPid(intent)),
+                isMetricaProcess(getPid(connection)),
                 boundProcesses
             )
         }
-        notifyObservers(intent, disconnectObservers)
+        notifyObservers(connection, disconnectObservers)
     }
 
     override fun onDestroy() {
@@ -101,28 +102,20 @@ internal class AppMetricaServiceLifecycle : AppMetricaServiceLifecycleCallback {
     }
 
     fun addFirstClientConnectObserver(lifecycleObserver: LifecycleObserver) {
-        connectObservers[lifecycleObserver] = Condition { intent -> isFirstClientAction(intent) }
+        connectObservers[lifecycleObserver] = Condition { isClientAction(it.action) && hasSingleBoundClient() }
     }
 
     fun addNewClientConnectObserver(lifecycleObserver: LifecycleObserver) {
-        connectObservers[lifecycleObserver] = Condition { intent -> isClientAction(intent) }
+        connectObservers[lifecycleObserver] = Condition { isClientAction(it.action) }
     }
 
     fun addAllClientDisconnectedObserver(lifecycleObserver: LifecycleObserver) {
         disconnectObservers[lifecycleObserver] =
-            Condition { intent -> isClientAction(intent) && noMoreNonMetricaBoundClients() }
-    }
-
-    private fun isFirstClientAction(intent: Intent): Boolean {
-        return isClientAction(intent) && hasSingleBoundClient()
+            Condition { isClientAction(it.action) && noMoreNonMetricaBoundClients() }
     }
 
     private fun isClientAction(action: String?): Boolean {
         return AppMetricaConnectionConstants.ACTION_CLIENT_CONNECTION == action
-    }
-
-    private fun isClientAction(intent: Intent): Boolean {
-        return isClientAction(intent.action)
     }
 
     private fun hasSingleBoundClient(): Boolean {
@@ -137,9 +130,9 @@ internal class AppMetricaServiceLifecycle : AppMetricaServiceLifecycleCallback {
         return pid == Process.myPid()
     }
 
-    private fun getPid(intent: Intent): Int {
+    private fun getPid(connection: ServiceConnectionData): Int {
         var pid = -1
-        val intentData = intent.data
+        val intentData = connection.uri
         if (intentData != null && intentData.path == "/" + AppMetricaConnectionConstants.PATH_CLIENT) {
             try {
                 pid = intentData.getQueryParameter(AppMetricaConnectionConstants.PARAMETER_PID)!!

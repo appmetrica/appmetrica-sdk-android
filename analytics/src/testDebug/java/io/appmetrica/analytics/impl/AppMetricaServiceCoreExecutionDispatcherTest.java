@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.content.res.Configuration;
 import android.os.Bundle;
 import io.appmetrica.analytics.coreapi.internal.executors.ICommonExecutor;
+import io.appmetrica.analytics.impl.service.ServiceConnectionData;
 import io.appmetrica.gradle.testutils.CommonTest;
 import java.util.Arrays;
 import java.util.Collection;
@@ -44,6 +45,7 @@ public class AppMetricaServiceCoreExecutionDispatcherTest extends CommonTest {
     }
 
     private static final Intent INTENT = new Intent();
+    private static final ServiceConnectionData CONNECTION = new ServiceConnectionData("client", null);
     private static final Configuration CONFIGURATION = new Configuration();
     private static final int START_ID = 213;
     private static final int FLAGS = 1;
@@ -87,13 +89,13 @@ public class AppMetricaServiceCoreExecutionDispatcherTest extends CommonTest {
                         new Command() {
                             @Override
                             public void execute(AppMetricaServiceCoreExecutionDispatcher dispatcher) {
-                                dispatcher.onBind(INTENT);
+                                dispatcher.onBind(CONNECTION.getAction(), CONNECTION.getUri(), null);
                             }
                         },
                         new Verifier() {
                             @Override
                             public void verify(AppMetricaServiceCore appMetricaServiceCore) {
-                                appMetricaServiceCore.onBind(INTENT);
+                                appMetricaServiceCore.onBind(CONNECTION);
                             }
                         },
                         "onBind()"
@@ -102,13 +104,13 @@ public class AppMetricaServiceCoreExecutionDispatcherTest extends CommonTest {
                         new Command() {
                             @Override
                             public void execute(AppMetricaServiceCoreExecutionDispatcher dispatcher) {
-                                dispatcher.onRebind(INTENT);
+                                dispatcher.onRebind(CONNECTION.getAction(), CONNECTION.getUri(), null);
                             }
                         },
                         new Verifier() {
                             @Override
                             public void verify(AppMetricaServiceCore appMetricaServiceCore) {
-                                appMetricaServiceCore.onRebind(INTENT);
+                                appMetricaServiceCore.onRebind(CONNECTION);
                             }
                         },
                         "onRebind()"
@@ -117,13 +119,13 @@ public class AppMetricaServiceCoreExecutionDispatcherTest extends CommonTest {
                         new Command() {
                             @Override
                             public void execute(AppMetricaServiceCoreExecutionDispatcher dispatcher) {
-                                dispatcher.onUnbind(INTENT);
+                                dispatcher.onUnbind(CONNECTION.getAction(), CONNECTION.getUri());
                             }
                         },
                         new Verifier() {
                             @Override
                             public void verify(AppMetricaServiceCore appMetricaServiceCore) {
-                                appMetricaServiceCore.onUnbind(INTENT);
+                                appMetricaServiceCore.onUnbind(CONNECTION);
                             }
                         },
                         "onUnbind()"

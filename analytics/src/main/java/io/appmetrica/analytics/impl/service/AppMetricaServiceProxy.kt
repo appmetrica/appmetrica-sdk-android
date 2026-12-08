@@ -5,9 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Binder
+import android.os.Bundle
 import android.os.IBinder
 import androidx.annotation.VisibleForTesting
-import io.appmetrica.analytics.impl.AppMetricaServiceCore
 import io.appmetrica.analytics.impl.AppMetricaServiceCoreExecutionDispatcher
 import io.appmetrica.analytics.impl.AppMetricaServiceCoreImpl
 import io.appmetrica.analytics.impl.GlobalServiceLocator
@@ -23,20 +23,19 @@ internal class AppMetricaServiceProxy(
     private companion object {
         private const val TAG = "[AppMetricaServiceProxy]"
 
-        private var serviceCore: AppMetricaServiceCore? = null
+        private var serviceDispatcher: AppMetricaServiceCoreExecutionDispatcher? = null
 
         private fun registerAppMetricaServiceCoreIfNeed(
             context: Context,
             serviceCallback: AppMetricaServiceCallback
         ) {
-            if (serviceCore == null) {
+            if (serviceDispatcher == null) {
                 val coreImpl = AppMetricaServiceCoreImpl(context, serviceCallback)
                 GlobalServiceLocator.getInstance().serviceDataReporterHolder.registerServiceDataReporter(
                     AppMetricaServiceDataReporter.TYPE_CORE,
                     AppMetricaServiceDataReporter(coreImpl)
                 )
-                val coreWrapper = AppMetricaServiceCoreExecutionDispatcher(coreImpl)
-                serviceCore = coreWrapper
+                serviceDispatcher = AppMetricaServiceCoreExecutionDispatcher(coreImpl)
             }
         }
     }
@@ -52,7 +51,7 @@ internal class AppMetricaServiceProxy(
             "Service proxy was created for owner with package ${context.packageName}"
         )
         registerAppMetricaServiceCoreIfNeed(context, serviceCallback)
-        serviceCore?.let {
+        serviceDispatcher?.let {
             coreBinder = AppMetricaServiceBinder(it)
             GlobalServiceLocator.getInstance()
                 .initSelfDiagnosticReporterStorage(SelfProcessReporter(it))
@@ -62,18 +61,18 @@ internal class AppMetricaServiceProxy(
 
     override fun onStart(intent: Intent, startId: Int) {
         DebugLogger.info(TAG, "AppMetricaService#onStart: $intent")
-        serviceCore?.onStart(intent, startId)
+        serviceDispatcher?.onStart(intent, startId)
     }
 
     override fun onStartCommand(intent: Intent, flags: Int, startId: Int): Int {
         DebugLogger.info(TAG, "AppMetricaService#onStartCommand: $intent")
-        serviceCore?.onStartCommand(intent, flags, startId)
+        serviceDispatcher?.onStartCommand(intent, flags, startId)
         return START_NOT_STICKY
     }
 
     override fun onBind(intent: Intent): IBinder {
         DebugLogger.info(TAG, "Bind to the service with data: $intent")
-        serviceCore?.onBind(intent)
+        serviceDispatcher?.onBind(intent.action, intent.data, intent.copyClientExtras())
         val binder = if (intent.isWakelockAction()) WakeLockBinder() else coreBinder
         DebugLogger.info(
             TAG,
@@ -87,12 +86,12 @@ internal class AppMetricaServiceProxy(
 
     override fun onRebind(intent: Intent) {
         DebugLogger.info(TAG, "Rebind to service with data: $intent")
-        serviceCore?.onRebind(intent)
+        serviceDispatcher?.onRebind(intent.action, intent.data, intent.copyClientExtras())
     }
 
     override fun onUnbind(intent: Intent): Boolean {
         DebugLogger.info(TAG, "Unbind from the service with data: $intent")
-        serviceCore?.onUnbind(intent)
+        serviceDispatcher?.onUnbind(intent.action, intent.data)
         if (intent.isWakelockAction()) {
             DebugLogger.info(TAG, "Wakelock action")
             return false
@@ -106,12 +105,25 @@ internal class AppMetricaServiceProxy(
 
     override fun onDestroy() {
         DebugLogger.info(TAG, "Service has been destroyed")
-        serviceCore?.onDestroy()
+        serviceDispatcher?.onDestroy()
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         DebugLogger.info(TAG, "Service configuration changed")
-        serviceCore?.onConfigurationChanged(newConfig)
+        serviceDispatcher?.onConfigurationChanged(newConfig)
+    }
+
+    private fun Intent.copyClientExtras(): Bundle? {
+        if (action != AppMetricaConnectionConstants.ACTION_CLIENT_CONNECTION) {
+            return null
+        }
+        return try {
+            // getExtras() copies the Bundle. Only the worker should unpack this copy.
+            extras
+        } catch (e: Throwable) {
+            DebugLogger.error(TAG, e)
+            null
+        }
     }
 
     private fun Intent.isWakelockAction(): Boolean {
@@ -122,6 +134,6 @@ internal class AppMetricaServiceProxy(
 
     @VisibleForTesting
     fun reset() {
-        serviceCore = null
+        serviceDispatcher = null
     }
 }

@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
+import android.os.Bundle
 import io.appmetrica.analytics.impl.AppMetricaServiceCoreExecutionDispatcher
 import io.appmetrica.analytics.impl.AppMetricaServiceCoreImpl
 import io.appmetrica.analytics.impl.GlobalServiceLocator
@@ -20,6 +21,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -52,8 +54,9 @@ internal class AppMetricaServiceProxyTest : CommonTest() {
     @get:Rule
     val selfProcessReporterRule = constructionRule<SelfProcessReporter>()
 
+    private val uri: Uri = mock()
     private val intent: Intent = mock {
-        on { data } doReturn mock<Uri>()
+        on { data } doReturn uri
     }
 
     private val serviceProxy by setUp {
@@ -149,41 +152,111 @@ internal class AppMetricaServiceProxyTest : CommonTest() {
     }
 
     @Test
-    fun onBind() {
+    fun `bind with another action returns the core binder without reading extras`() {
+        val action = "other"
+        whenever(intent.action).thenReturn(action)
         serviceProxy.onCreate()
+
         assertThat(serviceProxy.onBind(intent))
-            .isEqualTo(appMetricaServiceBinderRule.constructionMock.constructed().first())
+            .isSameAs(appMetricaServiceBinderRule.constructionMock.constructed().single())
+        verify(appMetricaServiceCoreDispatcher).onBind(action, uri, null)
+        verify(intent, never()).extras
+    }
+
+    @Test
+    fun `client bind forwards the extras snapshot and returns the core binder`() {
+        val action = AppMetricaConnectionConstants.ACTION_CLIENT_CONNECTION
+        val extras: Bundle = mock()
+        whenever(intent.action).thenReturn(action)
+        whenever(intent.extras).thenReturn(extras)
+        serviceProxy.onCreate()
+
+        assertThat(serviceProxy.onBind(intent))
+            .isSameAs(appMetricaServiceBinderRule.constructionMock.constructed().single())
+        verify(appMetricaServiceCoreDispatcher).onBind(action, uri, extras)
+    }
+
+    @Test
+    fun `client bind without extras returns the core binder`() {
+        val action = AppMetricaConnectionConstants.ACTION_CLIENT_CONNECTION
+        whenever(intent.action).thenReturn(action)
+        serviceProxy.onCreate()
+
+        assertThat(serviceProxy.onBind(intent))
+            .isSameAs(appMetricaServiceBinderRule.constructionMock.constructed().single())
+        verify(appMetricaServiceCoreDispatcher).onBind(action, uri, null)
+        verify(intent).extras
+    }
+
+    @Test
+    fun `wake lock bind returns the wake lock binder without reading extras`() {
+        val action = AppMetricaConnectionConstants.ACTION_SERVICE_WAKELOCK
+        whenever(intent.action).thenReturn(action)
+        serviceProxy.onCreate()
+
+        assertThat(serviceProxy.onBind(intent)).isInstanceOf(WakeLockBinder::class.java)
+        verify(appMetricaServiceCoreDispatcher).onBind(action, uri, null)
+        verify(intent, never()).extras
+    }
+
+    @Test
+    fun `client bind returns the binder when extras cannot be copied`() {
+        val action = AppMetricaConnectionConstants.ACTION_CLIENT_CONNECTION
+        whenever(intent.action).thenReturn(action)
+        whenever(intent.extras).thenThrow(AssertionError())
+        serviceProxy.onCreate()
+
+        assertThat(serviceProxy.onBind(intent))
+            .isSameAs(appMetricaServiceBinderRule.constructionMock.constructed().single())
+        verify(appMetricaServiceCoreDispatcher).onBind(action, uri, null)
     }
 
     @Test
     fun onRebind() {
         serviceProxy.onCreate()
         serviceProxy.onRebind(intent)
-        verify(appMetricaServiceCoreDispatcher).onRebind(intent)
+        verify(appMetricaServiceCoreDispatcher).onRebind(null, uri, null)
+    }
+
+    @Test
+    fun `client rebind forwards the extras snapshot to the dispatcher`() {
+        val action = AppMetricaConnectionConstants.ACTION_CLIENT_CONNECTION
+        val extras: Bundle = mock()
+        whenever(intent.action).thenReturn(action)
+        whenever(intent.extras).thenReturn(extras)
+        serviceProxy.onCreate()
+
+        serviceProxy.onRebind(intent)
+
+        verify(appMetricaServiceCoreDispatcher).onRebind(action, uri, extras)
     }
 
     @Test
     fun `onUnbind for wakelock action`() {
-        whenever(intent.action).thenReturn(AppMetricaConnectionConstants.ACTION_SERVICE_WAKELOCK)
+        val action = AppMetricaConnectionConstants.ACTION_SERVICE_WAKELOCK
+        whenever(intent.action).thenReturn(action)
         serviceProxy.onCreate()
         assertThat(serviceProxy.onUnbind(intent)).isFalse()
-        verify(appMetricaServiceCoreDispatcher).onUnbind(intent)
+        verify(appMetricaServiceCoreDispatcher).onUnbind(action, uri)
     }
 
     @Test
     fun `onUnbind for client connect action`() {
-        whenever(intent.action).thenReturn(AppMetricaConnectionConstants.ACTION_CLIENT_CONNECTION)
+        val action = AppMetricaConnectionConstants.ACTION_CLIENT_CONNECTION
+        whenever(intent.action).thenReturn(action)
         serviceProxy.onCreate()
         assertThat(serviceProxy.onUnbind(intent)).isFalse()
-        verify(appMetricaServiceCoreDispatcher).onUnbind(intent)
+        verify(appMetricaServiceCoreDispatcher).onUnbind(action, uri)
+        verify(intent, never()).extras
     }
 
     @Test
     fun `onUnbind for other action`() {
-        whenever(intent.action).thenReturn("other")
+        val action = "other"
+        whenever(intent.action).thenReturn(action)
         serviceProxy.onCreate()
         assertThat(serviceProxy.onUnbind(intent)).isFalse()
-        verify(appMetricaServiceCoreDispatcher).onUnbind(intent)
+        verify(appMetricaServiceCoreDispatcher).onUnbind(action, uri)
     }
 
     @Test
@@ -191,7 +264,7 @@ internal class AppMetricaServiceProxyTest : CommonTest() {
         whenever(intent.data).thenReturn(null)
         serviceProxy.onCreate()
         assertThat(serviceProxy.onUnbind(intent)).isTrue()
-        verify(appMetricaServiceCoreDispatcher).onUnbind(intent)
+        verify(appMetricaServiceCoreDispatcher).onUnbind(null, null)
     }
 
     @Test

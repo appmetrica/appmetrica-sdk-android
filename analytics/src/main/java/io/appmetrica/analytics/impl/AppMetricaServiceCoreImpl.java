@@ -21,6 +21,7 @@ import io.appmetrica.analytics.impl.modules.service.ServiceModulesController;
 import io.appmetrica.analytics.impl.selfreporting.AppMetricaSelfReportFacade;
 import io.appmetrica.analytics.impl.service.AppMetricaConnectionConstants;
 import io.appmetrica.analytics.impl.service.AppMetricaServiceCallback;
+import io.appmetrica.analytics.impl.service.ServiceConnectionData;
 import io.appmetrica.analytics.impl.startup.StartupState;
 import io.appmetrica.analytics.impl.utils.JsonHelper;
 import io.appmetrica.analytics.impl.utils.ServerTime;
@@ -166,11 +167,11 @@ public class AppMetricaServiceCoreImpl implements AppMetricaServiceCore, AppMetr
     @WorkerThread
     private void initMetricaServiceLifecycleObservers() {
         DebugLogger.INSTANCE.info(TAG, "initMetricaServiceLifecycleObservers");
-        mAppMetricaServiceLifecycle.addNewClientConnectObserver(intent -> {
+        mAppMetricaServiceLifecycle.addNewClientConnectObserver(connection -> {
             DebugLogger.INSTANCE.info(TAG, "onNewClientConnect");
-            onNewClientConnected(intent);
+            onNewClientConnected(connection);
         });
-        mAppMetricaServiceLifecycle.addAllClientDisconnectedObserver(intent -> {
+        mAppMetricaServiceLifecycle.addAllClientDisconnectedObserver(connection -> {
             DebugLogger.INSTANCE.info(TAG, "All clients disconnected. Flushing vital common data.");
             GlobalServiceLocator.getInstance().getVitalDataProviderStorage().getCommonDataProvider().flushAsync();
         });
@@ -192,31 +193,31 @@ public class AppMetricaServiceCoreImpl implements AppMetricaServiceCore, AppMetr
 
     @WorkerThread
     @Override
-    public void onBind(Intent intent) {
-        DebugLogger.INSTANCE.info(TAG, "onBind with intent:%s", intent);
-        mAppMetricaServiceLifecycle.onBind(intent);
+    public void onBind(@Nullable ServiceConnectionData connection) {
+        DebugLogger.INSTANCE.info(TAG, "onBind()");
+        mAppMetricaServiceLifecycle.onBind(connection);
     }
 
     @WorkerThread
     @Override
-    public void onRebind(Intent intent) {
+    public void onRebind(@Nullable ServiceConnectionData connection) {
         DebugLogger.INSTANCE.info(TAG, "onRebind()");
-        mAppMetricaServiceLifecycle.onRebind(intent);
+        mAppMetricaServiceLifecycle.onRebind(connection);
     }
 
     @WorkerThread
     @Override
-    public void onUnbind(Intent intent) {
+    public void onUnbind(@Nullable ServiceConnectionData connection) {
         DebugLogger.INSTANCE.info(TAG, "onUnbind()");
-        mAppMetricaServiceLifecycle.onUnbind(intent);
-        if (intent != null) {
-            String action = intent.getAction();
-            Uri intentData = intent.getData();
+        mAppMetricaServiceLifecycle.onUnbind(connection);
+        if (connection != null) {
+            String action = connection.getAction();
+            Uri intentData = connection.getUri();
             String packageName = intentData == null ? null : intentData.getEncodedAuthority();
             DebugLogger.INSTANCE.info(
                 TAG,
                 "Unbind from the service with data: %s and action: %s and package: %s",
-                intent,
+                intentData,
                 action,
                 packageName
             );
@@ -232,14 +233,14 @@ public class AppMetricaServiceCoreImpl implements AppMetricaServiceCore, AppMetr
     }
 
     @WorkerThread
-    private void onNewClientConnected(@NonNull Intent intent) {
+    private void onNewClientConnected(@NonNull ServiceConnectionData connection) {
         DebugLogger.INSTANCE.info(TAG, "remove scheduled disconnect from onBind()");
-        updateScreenInfo(intent);
+        updateScreenInfo(connection.getScreenSizeJson());
     }
 
-    private void updateScreenInfo(@NonNull Intent intent) {
+    private void updateScreenInfo(@Nullable String screenSizeJson) {
         GlobalServiceLocator.getInstance().getSdkEnvironmentHolder().mayBeUpdateScreenInfo(
-            JsonHelper.screenInfoFromJsonString(intent.getStringExtra(AppMetricaConnectionConstants.EXTRA_SCREEN_SIZE))
+            JsonHelper.screenInfoFromJsonString(screenSizeJson)
         );
     }
 

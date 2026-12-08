@@ -1,7 +1,7 @@
 package io.appmetrica.analytics.impl.modules
 
-import android.content.Intent
 import io.appmetrica.analytics.impl.AppMetricaServiceLifecycle
+import io.appmetrica.analytics.impl.service.ServiceConnectionData
 import io.appmetrica.analytics.modulesapi.internal.service.ModuleServiceLifecycleObserver
 import io.appmetrica.gradle.testutils.CommonTest
 import org.assertj.core.api.Assertions.assertThat
@@ -15,7 +15,7 @@ internal class ModuleLifecycleControllerImplTest : CommonTest() {
 
     private val serviceLifecycle = mock<AppMetricaServiceLifecycle>()
     private val moduleLifecycleObserver = mock<ModuleServiceLifecycleObserver>()
-    private val intent = mock<Intent>()
+    private val connection = ServiceConnectionData(null, null)
 
     private val serviceLifecycleObserverCaptor = argumentCaptor<AppMetricaServiceLifecycle.LifecycleObserver>()
 
@@ -27,7 +27,7 @@ internal class ModuleLifecycleControllerImplTest : CommonTest() {
         verifyNoMoreInteractions(moduleLifecycleObserver)
         verify(serviceLifecycle).addFirstClientConnectObserver(serviceLifecycleObserverCaptor.capture())
         assertThat(serviceLifecycleObserverCaptor.allValues.size).isEqualTo(1)
-        serviceLifecycleObserverCaptor.firstValue.onEvent(intent)
+        serviceLifecycleObserverCaptor.firstValue.onEvent(connection)
         verify(moduleLifecycleObserver).onFirstClientConnected()
     }
 
@@ -37,7 +37,7 @@ internal class ModuleLifecycleControllerImplTest : CommonTest() {
         verifyNoMoreInteractions(moduleLifecycleObserver)
         verify(serviceLifecycle).addAllClientDisconnectedObserver(serviceLifecycleObserverCaptor.capture())
         assertThat(serviceLifecycleObserverCaptor.allValues.size).isEqualTo(1)
-        serviceLifecycleObserverCaptor.firstValue.onEvent(intent)
+        serviceLifecycleObserverCaptor.firstValue.onEvent(connection)
         verify(moduleLifecycleObserver).onAllClientsDisconnected()
     }
 }

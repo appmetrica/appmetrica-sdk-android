@@ -10,21 +10,21 @@ import androidx.annotation.NonNull;
 public class SelfProcessReporter {
 
     @NonNull
-    private final AppMetricaServiceCore mAppMetricaServiceCore;
+    private final AppMetricaServiceDataReceiver dataReceiver;
 
-    public SelfProcessReporter(@NonNull AppMetricaServiceCore appMetricaServiceCore) {
-        mAppMetricaServiceCore = appMetricaServiceCore;
+    public SelfProcessReporter(@NonNull AppMetricaServiceDataReceiver dataReceiver) {
+        this.dataReceiver = dataReceiver;
     }
 
     public void reportData(int type, Bundle data) {
-        mAppMetricaServiceCore.reportData(type, data);
+        dataReceiver.reportData(type, data);
     }
 
     public void resumeUserSession(@NonNull Bundle bundle) {
-        mAppMetricaServiceCore.resumeUserSession(bundle);
+        dataReceiver.resumeUserSession(bundle);
     }
 
     public void pauseUserSession(@NonNull Bundle bundle) {
-        mAppMetricaServiceCore.pauseUserSession(bundle);
+        dataReceiver.pauseUserSession(bundle);
     }
 }

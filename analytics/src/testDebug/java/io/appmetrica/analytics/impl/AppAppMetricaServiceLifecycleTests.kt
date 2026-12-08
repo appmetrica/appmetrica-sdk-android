@@ -4,6 +4,7 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Process
+import io.appmetrica.analytics.impl.service.ServiceConnectionData
 import io.appmetrica.gradle.testutils.CommonTest
 import org.junit.Test
 import org.mockito.kotlin.any
@@ -15,7 +16,6 @@ import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.verifyNoMoreInteractions
-import org.mockito.kotlin.whenever
 
 internal class AppAppMetricaServiceLifecycleTests : CommonTest() {
 
@@ -41,7 +41,7 @@ internal class AppAppMetricaServiceLifecycleTests : CommonTest() {
     fun onStartInvolvingOnAllObservers() {
         fillAllObservers()
         appMetricaServiceLifecycle.onStart(mockedIntent, 0)
-        verify(observer, never()).onEvent(mockedIntent)
+        verify(observer, never()).onEvent(any())
     }
 
     @Test
@@ -787,7 +787,7 @@ internal class AppAppMetricaServiceLifecycleTests : CommonTest() {
         verifyObserversNotifyingOrder(intent)
     }
 
-    private fun verifyObserversNotifyingOrder(intent: Intent) {
+    private fun verifyObserversNotifyingOrder(intent: ServiceConnectionData) {
         val inOrder = inOrder(observer, observer2, observer3, observer4, observer5)
         inOrder.verify(observer).onEvent(intent)
         inOrder.verify(observer2).onEvent(intent)
@@ -796,28 +796,23 @@ internal class AppAppMetricaServiceLifecycleTests : CommonTest() {
         inOrder.verify(observer5).onEvent(intent)
     }
 
-    private fun intentWithAction(action: String): Intent {
-        val intent = mock<Intent>()
-        whenever(intent.action).thenReturn(action)
-        return intent
+    private fun intentWithAction(action: String): ServiceConnectionData {
+        return ServiceConnectionData(action, null)
     }
 
-    private fun prepareIntentWithClientAction(): Intent {
+    private fun prepareIntentWithClientAction(): ServiceConnectionData {
         return intentWithAction(ACTION_CLIENT_CONNECTION)
     }
 
-    private fun prepareIntentWithClientActionAndMetricaProcess(): Intent {
+    private fun prepareIntentWithClientActionAndMetricaProcess(): ServiceConnectionData {
         return prepareIntentWithWithActionAndPid(Process.myPid())
     }
 
-    private fun prepareIntentWithClientActionAndNonMetricaProcess(): Intent {
+    private fun prepareIntentWithClientActionAndNonMetricaProcess(): ServiceConnectionData {
         return prepareIntentWithWithActionAndPid(Process.myPid() + 1)
     }
 
-    private fun prepareIntentWithWithActionAndPid(pid: Int): Intent {
-        val intent = mock<Intent>()
-        whenever(intent.action).thenReturn(ACTION_CLIENT_CONNECTION)
-
+    private fun prepareIntentWithWithActionAndPid(pid: Int): ServiceConnectionData {
         val uri = mock<Uri> {
             on { scheme } doReturn ("metrica")
             on { authority } doReturn ("com.yandex.test.package.name")
@@ -825,8 +820,7 @@ internal class AppAppMetricaServiceLifecycleTests : CommonTest() {
             on { getQueryParameter("pid") } doReturn (pid.toString())
         }
 
-        whenever(intent.data).thenReturn(uri)
-        return intent
+        return ServiceConnectionData(ACTION_CLIENT_CONNECTION, uri)
     }
 
     companion object {
