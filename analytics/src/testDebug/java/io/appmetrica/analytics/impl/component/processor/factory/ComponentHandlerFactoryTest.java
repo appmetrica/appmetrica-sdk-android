@@ -107,24 +107,8 @@ public class ComponentHandlerFactoryTest extends CommonTest {
     }
 
     @Test
-    public void testActivationFactoryForMainReporter() {
-        when(componentId.isMain()).thenReturn(true);
-        ActivationFactory factory = new ActivationFactory(mProvider, componentId);
-        factory.addHandlers(mHandlersList);
-
-        assertThat(mHandlersList).containsExactly(
-            mApplySettingsFromActivationConfigHandler,
-            mSavePreloadInfoHandler,
-            saveInitialUserProfileIDHandler,
-            mReportFirstHandler,
-            mSendReferrerEventHandler
-        );
-    }
-
-    @Test
-    public void testActivationFactoryForOtherReporter() {
-        when(componentId.isMain()).thenReturn(false);
-        ActivationFactory factory = new ActivationFactory(mProvider, componentId);
+    public void activationDoesNotSendReferrer() {
+        ActivationFactory factory = new ActivationFactory(mProvider);
         factory.addHandlers(mHandlersList);
 
         assertThat(mHandlersList).containsExactly(
@@ -186,11 +170,24 @@ public class ComponentHandlerFactoryTest extends CommonTest {
     }
 
     @Test
-    public void testStartFactory() {
-        StartFactory factory = new StartFactory(mProvider);
+    public void startDoesNotSendReferrerForOtherReporter() {
+        StartFactory factory = new StartFactory(mProvider, componentId);
 
         factory.addHandlers(mHandlersList);
         assertThat(mHandlersList).containsExactly(mReportSessionActivityStartHandler, mReportSaveInitHandler);
+    }
+
+    @Test
+    public void startSendsReferrerAfterSavingInitialEventForMainReporter() {
+        when(componentId.isMain()).thenReturn(true);
+        StartFactory factory = new StartFactory(mProvider, componentId);
+
+        factory.addHandlers(mHandlersList);
+        assertThat(mHandlersList).containsExactly(
+            mReportSessionActivityStartHandler,
+            mReportSaveInitHandler,
+            mSendReferrerEventHandler
+        );
     }
 
     @Test

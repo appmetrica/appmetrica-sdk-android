@@ -5,6 +5,7 @@ import io.appmetrica.analytics.impl.referrer.service.listener.SafeReferrerListen
 import io.appmetrica.analytics.impl.referrer.service.provider.ReferrerProvider
 import io.appmetrica.analytics.impl.referrer.service.provider.ReferrerProviderFactory
 import io.appmetrica.analytics.logger.appmetrica.internal.DebugLogger
+import java.util.concurrent.Executor
 
 internal class ReferrerManager private constructor(
     private val referrerProvider: ReferrerProvider,
@@ -25,6 +26,13 @@ internal class ReferrerManager private constructor(
         val safeListener = SafeReferrerListener(listener)
         DebugLogger.info(tag, "Requesting referrer with listener $safeListener (original $listener)")
         referrerProvider.requestReferrer(safeListener)
+    }
+
+    fun requestReferrer(resultExecutor: Executor, listener: ReferrerListener) {
+        val safeListener = SafeReferrerListener(listener)
+        requestReferrer { result ->
+            resultExecutor.execute { safeListener.onResult(result) }
+        }
     }
 
     fun getCachedReferrer(): ReferrerResult? {

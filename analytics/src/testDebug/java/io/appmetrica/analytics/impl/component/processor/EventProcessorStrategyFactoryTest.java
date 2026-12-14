@@ -233,8 +233,7 @@ public class EventProcessorStrategyFactoryTest extends CommonTest {
             mEventProcessingStrategyFactory.getHandlersProvider().getApplySettingsFromActivationConfigHandler(),
             mEventProcessingStrategyFactory.getHandlersProvider().getSavePreloadInfoHandler(),
             mEventProcessingStrategyFactory.getHandlersProvider().getSaveInitialUserProfileIDHandler(),
-            mEventProcessingStrategyFactory.getHandlersProvider().getReportFirstHandler(),
-            mEventProcessingStrategyFactory.getHandlersProvider().getSendReferrerEventHandler()
+            mEventProcessingStrategyFactory.getHandlersProvider().getReportFirstHandler()
         );
     }
 
@@ -256,6 +255,17 @@ public class EventProcessorStrategyFactoryTest extends CommonTest {
             mEventProcessingStrategyFactory.getHandlersProvider().getModulesEventHandler(),
             mEventProcessingStrategyFactory.getHandlersProvider().getReportSessionActivityStartHandler(),
             mEventProcessingStrategyFactory.getHandlersProvider().getReportSaveInitHandler()
+        );
+    }
+
+    @Test
+    public void activityStartForMainReporterSendsReferrerAfterInitialEvent() {
+        when(mComponentId.isMain()).thenReturn(true);
+        assertThat(getHandlers(EVENT_TYPE_START)).containsExactly(
+            mEventProcessingStrategyFactory.getHandlersProvider().getModulesEventHandler(),
+            mEventProcessingStrategyFactory.getHandlersProvider().getReportSessionActivityStartHandler(),
+            mEventProcessingStrategyFactory.getHandlersProvider().getReportSaveInitHandler(),
+            mEventProcessingStrategyFactory.getHandlersProvider().getSendReferrerEventHandler()
         );
     }
 

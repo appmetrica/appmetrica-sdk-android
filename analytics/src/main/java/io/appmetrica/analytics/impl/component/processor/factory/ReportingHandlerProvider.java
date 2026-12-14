@@ -2,6 +2,7 @@ package io.appmetrica.analytics.impl.component.processor.factory;
 
 import androidx.annotation.NonNull;
 import io.appmetrica.analytics.coreutils.internal.time.SystemTimeProvider;
+import io.appmetrica.analytics.impl.GlobalServiceLocator;
 import io.appmetrica.analytics.impl.component.ComponentUnit;
 import io.appmetrica.analytics.impl.component.processor.event.ApplySettingsFromActivationConfigHandler;
 import io.appmetrica.analytics.impl.component.processor.event.ExternalAttributionHandler;
@@ -77,7 +78,10 @@ public class ReportingHandlerProvider {
         );
         mSavePreloadInfoHandler = new SavePreloadInfoHandler(component);
         mApplySettingsFromActivationConfigHandler = new ApplySettingsFromActivationConfigHandler(component);
-        mSendReferrerEventHandler = new SendReferrerEventHandler(component);
+        mSendReferrerEventHandler = new SendReferrerEventHandler(
+                component,
+                GlobalServiceLocator.getInstance().getServiceExecutorProvider().getReportRunnableExecutor()::post
+        );
         saveInitialUserProfileIDHandler = new SaveInitialUserProfileIDHandler(component);
         modulesEventHandler = new ModulesEventHandler(component);
         saveSessionExtrasHandler = new SaveSessionExtrasHandler(component);

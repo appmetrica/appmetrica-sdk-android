@@ -4,64 +4,55 @@ import io.appmetrica.analytics.impl.CoreServiceEvent
 import io.appmetrica.analytics.impl.GlobalServiceLocator
 import io.appmetrica.analytics.impl.InternalEvents
 import io.appmetrica.analytics.impl.component.ComponentUnit
-import io.appmetrica.analytics.impl.referrer.common.ReferrerInfo
-import io.appmetrica.analytics.impl.referrer.service.ReferrerListener
 import io.appmetrica.analytics.impl.referrer.service.ReferrerResult
 import io.appmetrica.analytics.logger.appmetrica.internal.DebugLogger
+import java.util.concurrent.Executor
 
-internal class SendReferrerEventHandler(component: ComponentUnit) : ReportComponentHandler(component) {
+internal class SendReferrerEventHandler(
+    component: ComponentUnit,
+    private val resultExecutor: Executor,
+) : ReportComponentHandler(component) {
     private val tag = "[SendReferrerEventHandler]"
 
+    private var requestInProgress = false
+
     override fun process(serviceEvent: CoreServiceEvent): Boolean {
-        if (!isAlreadySend()) {
-            DebugLogger.info(tag, "Request referrer for send event")
-            GlobalServiceLocator.getInstance().getReferrerManager()
-                .requestReferrer(ReferrerEventSender())
+        if (component.vitalComponentDataProvider.referrerHandled || requestInProgress) return false
+
+        requestInProgress = true
+        try {
+            GlobalServiceLocator.getInstance().getReferrerManager().requestReferrer(resultExecutor, ::onResult)
+        } catch (e: Throwable) {
+            requestInProgress = false
+            DebugLogger.error(tag, e, "Failed to request referrer")
         }
         return false
     }
 
-    private fun isAlreadySend(): Boolean {
-        return component.vitalComponentDataProvider.referrerHandled
-    }
-
-    private fun onReferrerHandled() {
-        component.vitalComponentDataProvider.referrerHandled = true
-    }
-
-    private inner class ReferrerEventSender : ReferrerListener {
-        private val tag = "[SendReferrerEventHandler.ReferrerEventSender]"
-
-        override fun onResult(result: ReferrerResult) {
-            DebugLogger.info(tag, "Received referrer result: %s", result)
+    private fun onResult(result: ReferrerResult) {
+        try {
+            DebugLogger.info(tag, "Received referrer result: $result")
 
             val referrer = result.referrerInfo
             if (referrer == null) {
-                DebugLogger.info(tag, "Skip sending referrer. The referrer was not found")
+                DebugLogger.info(tag, "Skip sending referrer: no referrer in the result")
+                return
+            }
+            if (component.vitalComponentDataProvider.referrerHandled) {
+                DebugLogger.info(tag, "Skip sending referrer: already handled")
                 return
             }
 
-            if (isAlreadySend()) {
-                DebugLogger.info(tag, "Skip sending referrer. It has already been sent")
-                return
+            val referrerEvent = CoreServiceEvent().apply {
+                type = InternalEvents.EVENT_TYPE_SEND_REFERRER.typeId
+                valueBytes = referrer.toProto()
             }
-
-            try {
-                sendReferrer(referrer)
-                DebugLogger.info(tag, "Successful referrer sending")
-
-                // we mark that the referrer is handled only after successful sending.
-                onReferrerHandled()
-            } catch (e: Throwable) {
-                DebugLogger.error(tag, e, "Failed to send referrer")
-            }
-        }
-
-        fun sendReferrer(referrer: ReferrerInfo) {
-            val serviceEvent = CoreServiceEvent()
-            serviceEvent.valueBytes = referrer.toProto()
-            serviceEvent.type = InternalEvents.EVENT_TYPE_SEND_REFERRER.typeId
-            component.handleReport(serviceEvent)
+            component.handleReport(referrerEvent)
+            component.vitalComponentDataProvider.referrerHandled = true
+        } catch (e: Throwable) {
+            DebugLogger.error(tag, e, "Failed to send referrer")
+        } finally {
+            requestInProgress = false
         }
     }
 }

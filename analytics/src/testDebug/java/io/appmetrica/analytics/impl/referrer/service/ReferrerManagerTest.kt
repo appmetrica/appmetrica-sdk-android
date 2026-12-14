@@ -7,6 +7,7 @@ import io.appmetrica.analytics.impl.referrer.service.provider.ReferrerProviderFa
 import io.appmetrica.gradle.testutils.CommonTest
 import io.appmetrica.gradle.testutils.rules.MockedConstructionRule.Companion.constructionRule
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatCode
 import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.any
@@ -14,8 +15,10 @@ import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
+import java.util.concurrent.Executor
 
 internal class ReferrerManagerTest : CommonTest() {
     private val context: Context = mock()
@@ -63,6 +66,37 @@ internal class ReferrerManagerTest : CommonTest() {
         listenerCaptor.firstValue.onResult(result) // first listener from init
 
         verify(externalListener).onResult(result)
+    }
+
+    @Test
+    fun `requestReferrer delivers result on the supplied executor`() {
+        val resultExecutor: Executor = mock()
+        val taskCaptor = argumentCaptor<Runnable>()
+        referrerManager.requestReferrer(resultExecutor, externalListener)
+        verify(referrerProvider).requestReferrer(listenerCaptor.capture())
+
+        listenerCaptor.firstValue.onResult(result)
+
+        verify(resultExecutor).execute(taskCaptor.capture())
+        verify(externalListener, never()).onResult(any())
+        taskCaptor.firstValue.run()
+        verify(externalListener).onResult(result)
+    }
+
+    @Test
+    fun `exception from queued listener does not escape the executor task`() {
+        val resultExecutor: Executor = mock()
+        val taskCaptor = argumentCaptor<Runnable>()
+        val throwingListener: ReferrerListener = mock {
+            on { onResult(any()) } doThrow RuntimeException("Test exception")
+        }
+        referrerManager.requestReferrer(resultExecutor, throwingListener)
+        verify(referrerProvider).requestReferrer(listenerCaptor.capture())
+        listenerCaptor.firstValue.onResult(result)
+        verify(resultExecutor).execute(taskCaptor.capture())
+
+        assertThatCode { taskCaptor.firstValue.run() }.doesNotThrowAnyException()
+        verify(throwingListener).onResult(result)
     }
 
     @Test

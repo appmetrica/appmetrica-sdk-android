@@ -71,8 +71,8 @@ public class EventProcessingStrategyFactory extends ProcessingStrategyFactory<Re
         HashMap<InternalEvents, HandlersFactory<ReportComponentHandler>> map =
                 new HashMap<InternalEvents, HandlersFactory<ReportComponentHandler>>();
 
-        map.put(EVENT_TYPE_ACTIVATION, new ActivationFactory(mHandlersProvider, componentUnit.getComponentId()));
-        map.put(EVENT_TYPE_START, new StartFactory(mHandlersProvider));
+        map.put(EVENT_TYPE_ACTIVATION, new ActivationFactory(mHandlersProvider));
+        map.put(EVENT_TYPE_START, new StartFactory(mHandlersProvider, componentUnit.getComponentId()));
         map.put(
             EVENT_TYPE_UPDATE_FOREGROUND_TIME,
             new SingleHandlerFactory(mHandlersProvider, mHandlersProvider.getReportPauseForegroundSessionHandler())
