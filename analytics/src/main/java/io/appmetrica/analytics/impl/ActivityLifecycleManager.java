@@ -13,6 +13,7 @@ import io.appmetrica.analytics.coreapi.internal.lifecycle.ActivityLifecycleListe
 import io.appmetrica.analytics.coreapi.internal.lifecycle.ActivityLifecycleRegistry;
 import io.appmetrica.analytics.impl.utils.collection.HashMultimap;
 import io.appmetrica.analytics.logger.appmetrica.internal.DebugLogger;
+import java.util.ArrayList;
 import java.util.Collection;
 
 public class ActivityLifecycleManager extends DefaultActivityLifecycleCallbacks implements ActivityLifecycleRegistry {
@@ -156,7 +157,8 @@ public class ActivityLifecycleManager extends DefaultActivityLifecycleCallbacks 
         DebugLogger.INSTANCE.info(TAG, "notify listeners for %s", state);
         Collection<ActivityLifecycleListener> eventListeners;
         synchronized (this) {
-            eventListeners = listeners.get(state);
+            Collection<ActivityLifecycleListener> registeredListeners = listeners.get(state);
+            eventListeners = registeredListeners == null ? null : new ArrayList<>(registeredListeners);
         }
         if (eventListeners != null) {
             DebugLogger.INSTANCE.info(TAG, "notify %d listeners for %s", eventListeners.size(), state);

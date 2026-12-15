@@ -15,8 +15,10 @@ import org.mockito.MockitoAnnotations;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
@@ -143,6 +145,26 @@ public class ActivityLifecycleManagerTest extends CommonTest {
         activityLifecycleManager.unregisterListener(firstListener, ActivityEvent.CREATED);
         verify(application).unregisterActivityLifecycleCallbacks(activityLifecycleManager);
         assertThat(activityLifecycleManager.getWatchingStatus()).isEqualTo(ActivityLifecycleManager.WatchingStatus.NOT_WATCHING_YET);
+    }
+
+    @Test
+    public void listenerCanUnregisterDuringResumeNotification() {
+        doAnswer(invocation -> {
+            activityLifecycleManager.unregisterListener(firstListener, ActivityEvent.RESUMED);
+            return null;
+        }).when(firstListener).onEvent(activity, ActivityEvent.RESUMED);
+        activityLifecycleManager.registerListener(firstListener, ActivityEvent.RESUMED);
+        activityLifecycleManager.registerListener(secondListener, ActivityEvent.RESUMED);
+        activityLifecycleManager.registerListener(thirdListener, ActivityEvent.RESUMED);
+
+        activityLifecycleManager.onActivityResumed(activity);
+        verify(secondListener).onEvent(activity, ActivityEvent.RESUMED);
+        verify(thirdListener).onEvent(activity, ActivityEvent.RESUMED);
+
+        activityLifecycleManager.onActivityResumed(activity);
+        verify(firstListener).onEvent(activity, ActivityEvent.RESUMED);
+        verify(secondListener, times(2)).onEvent(activity, ActivityEvent.RESUMED);
+        verify(thirdListener, times(2)).onEvent(activity, ActivityEvent.RESUMED);
     }
 
     @Test
