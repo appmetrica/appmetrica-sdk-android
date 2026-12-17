@@ -3,7 +3,7 @@
     "component": {
         "group": "io.appmetrica.analytics",
         "module": "analytics",
-        "version": "9.0.0",
+        "version": "9.1.0",
         "attributes": {
             "org.gradle.status": "release"
         }
@@ -35,21 +35,21 @@
                     "group": "io.appmetrica.analytics",
                     "module": "analytics-core-api",
                     "version": {
-                        "requires": "9.0.0"
+                        "requires": "9.1.0"
                     }
                 },
                 {
                     "group": "io.appmetrica.analytics",
                     "module": "analytics-product-flow",
                     "version": {
-                        "requires": "9.0.0"
+                        "requires": "9.1.0"
                     }
                 }
             ],
             "files": [
                 {
-                    "name": "analytics-9.0.0.aar",
-                    "url": "analytics-9.0.0.aar",
+                    "name": "analytics-9.1.0.aar",
+                    "url": "analytics-9.1.0.aar",
                     "size": -1,
                     "sha512": "<sha512>",
                     "sha256": "<sha256>",
@@ -71,56 +71,56 @@
                     "group": "io.appmetrica.analytics",
                     "module": "analytics-ad-revenue",
                     "version": {
-                        "requires": "9.0.0"
+                        "requires": "9.1.0"
                     }
                 },
                 {
                     "group": "io.appmetrica.analytics",
                     "module": "analytics-billing",
                     "version": {
-                        "requires": "9.0.0"
+                        "requires": "9.1.0"
                     }
                 },
                 {
                     "group": "io.appmetrica.analytics",
                     "module": "analytics-identifiers",
                     "version": {
-                        "requires": "9.0.0"
+                        "requires": "9.1.0"
                     }
                 },
                 {
                     "group": "io.appmetrica.analytics",
                     "module": "analytics-location",
                     "version": {
-                        "requires": "9.0.0"
+                        "requires": "9.1.0"
                     }
                 },
                 {
                     "group": "io.appmetrica.analytics",
                     "module": "analytics-remote-permissions",
                     "version": {
-                        "requires": "9.0.0"
+                        "requires": "9.1.0"
                     }
                 },
                 {
                     "group": "io.appmetrica.analytics",
                     "module": "analytics-reporter-extension",
                     "version": {
-                        "requires": "9.0.0"
+                        "requires": "9.1.0"
                     }
                 },
                 {
                     "group": "io.appmetrica.analytics",
                     "module": "analytics-screenshot",
                     "version": {
-                        "requires": "9.0.0"
+                        "requires": "9.1.0"
                     }
                 },
                 {
                     "group": "io.appmetrica.analytics",
                     "module": "analytics-certificates",
                     "version": {
-                        "requires": "9.0.0"
+                        "requires": "9.1.0"
                     }
                 },
                 {
@@ -134,56 +134,56 @@
                     "group": "io.appmetrica.analytics",
                     "module": "analytics-appsetid",
                     "version": {
-                        "requires": "9.0.0"
+                        "requires": "9.1.0"
                     }
                 },
                 {
                     "group": "io.appmetrica.analytics",
                     "module": "analytics-core-utils",
                     "version": {
-                        "requires": "9.0.0"
+                        "requires": "9.1.0"
                     }
                 },
                 {
                     "group": "io.appmetrica.analytics",
                     "module": "analytics-location-api",
                     "version": {
-                        "requires": "9.0.0"
+                        "requires": "9.1.0"
                     }
                 },
                 {
                     "group": "io.appmetrica.analytics",
                     "module": "analytics-logger",
                     "version": {
-                        "requires": "9.0.0"
+                        "requires": "9.1.0"
                     }
                 },
                 {
                     "group": "io.appmetrica.analytics",
                     "module": "analytics-modules-api",
                     "version": {
-                        "requires": "9.0.0"
+                        "requires": "9.1.0"
                     }
                 },
                 {
                     "group": "io.appmetrica.analytics",
                     "module": "analytics-ndkcrashes-api",
                     "version": {
-                        "requires": "9.0.0"
+                        "requires": "9.1.0"
                     }
                 },
                 {
                     "group": "io.appmetrica.analytics",
                     "module": "analytics-network-tasks",
                     "version": {
-                        "requires": "9.0.0"
+                        "requires": "9.1.0"
                     }
                 },
                 {
                     "group": "io.appmetrica.analytics",
                     "module": "analytics-proto",
                     "version": {
-                        "requires": "9.0.0"
+                        "requires": "9.1.0"
                     }
                 },
                 {
@@ -197,14 +197,14 @@
                     "group": "io.appmetrica.analytics",
                     "module": "analytics-core-api",
                     "version": {
-                        "requires": "9.0.0"
+                        "requires": "9.1.0"
                     }
                 },
                 {
                     "group": "io.appmetrica.analytics",
                     "module": "analytics-product-flow",
                     "version": {
-                        "requires": "9.0.0"
+                        "requires": "9.1.0"
                     }
                 }
             ],
@@ -219,8 +219,8 @@
             ],
             "files": [
                 {
-                    "name": "analytics-9.0.0.aar",
-                    "url": "analytics-9.0.0.aar",
+                    "name": "analytics-9.1.0.aar",
+                    "url": "analytics-9.1.0.aar",
                     "size": -1,
                     "sha512": "<sha512>",
                     "sha256": "<sha256>",
