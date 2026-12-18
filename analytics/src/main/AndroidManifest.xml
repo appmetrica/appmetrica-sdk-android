@@ -10,6 +10,8 @@
         <intent>
             <action android:name="ru.vk.store.sdk.install.referrer.InstallReferrerProvider" />
         </intent>
+        <package android:name="com.xiaomi.mipicks" />
+        <package android:name="com.xiaomi.discover" />
     </queries>
 
     <application tools:ignore="GoogleAppIndexingWarning">

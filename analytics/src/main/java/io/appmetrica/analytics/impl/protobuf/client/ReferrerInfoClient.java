@@ -11,6 +11,7 @@ public final class ReferrerInfoClient extends
   public static final int GP = 1;
   public static final int HMS = 2;
   public static final int RS = 3;
+  public static final int XIAOMI = 4;
 
   private static volatile ReferrerInfoClient[] _emptyArray;
   public static ReferrerInfoClient[] emptyArray() {
@@ -125,6 +126,7 @@ public final class ReferrerInfoClient extends
             case ReferrerInfoClient.GP:
             case ReferrerInfoClient.HMS:
             case ReferrerInfoClient.RS:
+            case ReferrerInfoClient.XIAOMI:
               this.source = value;
               break;
           }

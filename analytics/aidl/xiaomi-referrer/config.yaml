@@ -1,0 +1,4 @@
+#  Xiaomi install referrer
+#  Doc: https://dev.mi.com/xiaomihyperos/documentation/detail?pId=2292
+originalPackage: com.miui.referrer
+targetPackage: io.appmetrica.analytics.impl.referrer.service.provider.xiaomi.aidl

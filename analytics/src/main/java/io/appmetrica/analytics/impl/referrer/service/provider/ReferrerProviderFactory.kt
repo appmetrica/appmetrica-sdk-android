@@ -8,6 +8,8 @@ import io.appmetrica.analytics.impl.referrer.service.cache.VitalReferrerCache
 import io.appmetrica.analytics.impl.referrer.service.provider.google.GoogleReferrerProvider
 import io.appmetrica.analytics.impl.referrer.service.provider.huawei.HuaweiReferrerProvider
 import io.appmetrica.analytics.impl.referrer.service.provider.rustore.RuStoreReferrerProvider
+import io.appmetrica.analytics.impl.referrer.service.provider.xiaomi.XiaomiReferrerPackages
+import io.appmetrica.analytics.impl.referrer.service.provider.xiaomi.XiaomiReferrerProvider
 
 internal class ReferrerProviderFactory(
     private val packageManager: SafePackageManager = SafePackageManager(),
@@ -18,10 +20,12 @@ internal class ReferrerProviderFactory(
         val vitalCommonDataProvider = globalServiceLocator.vitalDataProviderStorage.commonDataProvider
 
         val packageInstaller = packageManager.getInstallerPackageName(context)
-        val provider = when (packageInstaller) {
-            "com.android.vending" -> GoogleReferrerProvider(context, executor)
-            "com.huawei.appmarket" -> HuaweiReferrerProvider(context)
-            "ru.vk.store" -> RuStoreReferrerProvider(context)
+        val provider = when {
+            packageInstaller == "com.android.vending" -> GoogleReferrerProvider(context, executor)
+            packageInstaller == "com.huawei.appmarket" -> HuaweiReferrerProvider(context)
+            packageInstaller == "ru.vk.store" -> RuStoreReferrerProvider(context)
+            XiaomiReferrerPackages.isSupportedInstaller(packageInstaller) ->
+                XiaomiReferrerProvider(context, packageManager, packageInstaller)
             else -> NotSupportedPackageInstallerReferrerProvider(packageInstaller)
         }
 

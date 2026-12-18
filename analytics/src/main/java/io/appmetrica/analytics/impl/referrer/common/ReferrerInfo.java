@@ -14,6 +14,7 @@ public final class ReferrerInfo {
         GP(Constants.INSTALL_REFERRER_SOURCE_GPL),
         HMS(Constants.INSTALL_REFERRER_SOURCE_HMS),
         RS(Constants.INSTALL_REFERRER_SOURCE_RS),
+        XIAOMI(Constants.INSTALL_REFERRER_SOURCE_XIAOMI),
         ;
 
         public final String value;
@@ -75,6 +76,8 @@ public final class ReferrerInfo {
                 return Source.HMS;
             case ReferrerInfoClient.RS:
                 return Source.RS;
+            case ReferrerInfoClient.XIAOMI:
+                return Source.XIAOMI;
             default:
                 return Source.UNKNOWN;
         }
@@ -88,6 +91,8 @@ public final class ReferrerInfo {
                 return ReferrerInfoClient.HMS;
             case RS:
                 return ReferrerInfoClient.RS;
+            case XIAOMI:
+                return ReferrerInfoClient.XIAOMI;
             default:
                 return ReferrerInfoClient.UNKNOWN;
         }

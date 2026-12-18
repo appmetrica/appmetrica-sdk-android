@@ -47,6 +47,7 @@ internal class ReferrerValueComposer : ValueComposer {
         ReferrerInfo.Source.GP -> Referrer.GP
         ReferrerInfo.Source.HMS -> Referrer.HMS
         ReferrerInfo.Source.RS -> Referrer.RS
+        ReferrerInfo.Source.XIAOMI -> Referrer.XIAOMI
         ReferrerInfo.Source.UNKNOWN -> Referrer.UNKNOWN
     }
 }

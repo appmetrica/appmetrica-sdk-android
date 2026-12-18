@@ -11,6 +11,7 @@ public final class Referrer extends
   public static final int GP = 1;
   public static final int HMS = 2;
   public static final int RS = 3;
+  public static final int XIAOMI = 4;
 
   private static volatile Referrer[] _emptyArray;
   public static Referrer[] emptyArray() {
@@ -121,6 +122,7 @@ public final class Referrer extends
             case Referrer.GP:
             case Referrer.HMS:
             case Referrer.RS:
+            case Referrer.XIAOMI:
               this.source = value;
               break;
           }
