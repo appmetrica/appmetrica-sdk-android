@@ -5,6 +5,38 @@ Detailed information and instructions for integration are available in the [docu
 
 Classes in packages `${MODULE_NAMESPACE}.internal` are intended for interaction between modules and are not part of the public API. Also changing these classes does not correspond to [semver](https://semver.org/).
 
+## Integration
+
+Add the following repositories to resolve AppMetrica SDK and its dependencies.
+If the module resolves dependencies using its own `repositories` block, add the entries there.
+Otherwise, add them to `dependencyResolutionManagement.repositories` in your Gradle settings.
+
+**Kotlin DSL**
+
+```kotlin
+repositories {
+    // Google Play Install Referrer
+    google()
+    mavenCentral()
+
+    // AppMetrica SDK
+    maven { url = uri("https://maven.yandex.net") }
+}
+```
+
+**Groovy DSL**
+
+```groovy
+repositories {
+    // Google Play Install Referrer
+    google()
+    mavenCentral()
+
+    // AppMetrica SDK
+    maven { url = uri('https://maven.yandex.net') }
+}
+```
+
 ## Requirements
 
 - JDK 17
